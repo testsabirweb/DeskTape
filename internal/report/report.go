@@ -428,6 +428,9 @@ func ratioBps(num, den int64) (int64, bool) {
 	if num == math.MinInt64 || den == math.MinInt64 {
 		return 0, false
 	}
+	if num > math.MaxInt64/10000 || num < math.MinInt64/10000 {
+		return 0, false // the basis-point product would overflow
+	}
 	if num > 0 {
 		q, r := (num*10000)/den, (num*10000)%den
 		if r*2 >= den {

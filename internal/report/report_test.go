@@ -1,6 +1,7 @@
 package report
 
 import (
+	"math"
 	"strings"
 	"testing"
 
@@ -220,6 +221,9 @@ func TestRatioBpsRounding(t *testing.T) {
 	}
 	if _, ok := ratioBps(1, 0); ok {
 		t.Error("zero denominator should fail")
+	}
+	if _, ok := ratioBps(math.MaxInt64/2, 1); ok {
+		t.Error("overflowing basis-point product should fail")
 	}
 }
 
