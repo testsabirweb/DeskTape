@@ -226,6 +226,17 @@ Firm/desk access control is enforced in the tool layer: datasets carry
 unauthorized test (`-firm OTHER`) is refused with an access-denied tool
 error that the model reports instead of answering.
 
+### Interactive latency
+
+Process-level, warm, i5-13400F + RTX 3060 (`desk` binary, 20 runs unless
+noted):
+
+| operation | median | p95 |
+|---|---|---|
+| `close` on the seeded incident | 1.6 ms | 3.3 ms |
+| `book` as-of lookup | 3.8 ms | 6.2 ms |
+| `ask` (Qwen 7B on GPU, 3 runs) | 1.1 s | — |
+
 ## Architecture notes
 
 - **Partition boundaries.** Ledger positions are keyed by trader, strategy
