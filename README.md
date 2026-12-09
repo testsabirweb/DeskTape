@@ -9,6 +9,17 @@ is in progress** — partitioned book reconstruction, sequence-gap handling
 and as-of lookup work; checkpointing, streaming and the large-file path are
 next. The CUDA execution simulator and the AI analyst are still to come.
 
+## Three-minute walkthrough
+
+```sh
+./demo.sh
+```
+
+Runs the ₹76 close, the seeded incident with drawdown attribution, a
+four-worker book replay with a healed gap, a delay/size scenario marked at
+the close, and (when Ollama is up) the local analyst answering from the
+tools.
+
 ## Quick start
 
 ```sh
