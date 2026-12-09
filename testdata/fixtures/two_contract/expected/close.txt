@@ -1,0 +1,18 @@
+Desk close — synthetic input (seed 42) · dataset fixture-two-contract-v1 · INR
+Closing marks (ticks): NIFTY-DEC 103
+Fills 2 · duplicates ignored 0 · corrections 0
+
+RANK  TRADER  NET     REALIZED  UNREAL Δ  FEES   RETURN  FILLS  OPEN
+1     T1      ₹76.00  ₹50.00    ₹30.00    ₹4.00  +0.01%  2      NIFTY-DEC +1
+
+Positions
+TRADER  STRATEGY  INSTRUMENT  OPEN  REALIZED  UNREALIZED  FEES   NET     STATUS
+T1      momentum  NIFTY-DEC   +1    ₹50.00    ₹30.00      ₹4.00  ₹76.00  complete
+  T1/momentum/NIFTY-DEC fills: X1, X2
+
+Strategies
+STRATEGY  TRADERS  NET     FEES   FILLS  STATUS
+momentum  1        ₹76.00  ₹4.00  2      complete
+
+Desk net ₹76.00 = realized ₹50.00 + unrealized change ₹30.00 − fees ₹4.00
+Desk totals reconciled with component positions · 1 trader(s) · 1 open position(s)

@@ -1,0 +1,50 @@
+{
+  "version": "fixture-two-contract-v1",
+  "seed": 42,
+  "label": "synthetic",
+  "currency": "INR",
+  "instruments": [
+    {
+      "id": "NIFTY-DEC",
+      "underlying": "NIFTY",
+      "expiry": "2026-12-25",
+      "tick_size": "0.05",
+      "tick_value_minor": 1000,
+      "currency": "INR"
+    }
+  ],
+  "capital": [
+    { "trader": "T1", "capital_minor": 100000000 }
+  ],
+  "marks": [
+    { "instrument": "NIFTY-DEC", "mark_ticks": 103 }
+  ],
+  "fills": [
+    {
+      "source_event_id": "EV-1",
+      "execution_id": "X1",
+      "order_id": "O1",
+      "trader": "T1",
+      "strategy": "momentum",
+      "instrument": "NIFTY-DEC",
+      "side": "BUY",
+      "qty": 2,
+      "price_ticks": 100,
+      "fee_minor": 200,
+      "ts": "2026-12-09T09:15:00Z"
+    },
+    {
+      "source_event_id": "EV-2",
+      "execution_id": "X2",
+      "order_id": "O2",
+      "trader": "T1",
+      "strategy": "momentum",
+      "instrument": "NIFTY-DEC",
+      "side": "SELL",
+      "qty": 1,
+      "price_ticks": 105,
+      "fee_minor": 200,
+      "ts": "2026-12-09T09:15:02Z"
+    }
+  ]
+}
