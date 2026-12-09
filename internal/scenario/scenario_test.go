@@ -4,6 +4,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/testsabirweb/DeskTape/internal/gpusim"
+	"github.com/testsabirweb/DeskTape/internal/ledger"
 	"github.com/testsabirweb/DeskTape/internal/market"
 )
 
@@ -117,5 +119,32 @@ func TestSummarizeCoverage(t *testing.T) {
 	if len(sum) != 1 || sum[0].RequestedQty != 10 || sum[0].FilledQty != 6 ||
 		sum[0].CoverageBps != 6000 || sum[0].Excluded != 1 {
 		t.Fatalf("summary = %+v", sum)
+	}
+}
+
+func TestSimulatedPnLMatchesFills(t *testing.T) {
+	req := Request{Key: key, Buy: true, Qty: 8, Arrival: base.Add(time.Minute)}
+	res, pnls, err := ScenarioPnL(book(t), req, []int64{0}, []Multiplier{{1, 1}},
+		ledger.Key{Trader: "T-SIM", Strategy: "s", Instrument: "FUT"}, 1000, 100, 50)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if pnls[0] == nil {
+		t.Fatal("expected a simulated valuation")
+	}
+	// Bought 5@101 + 3@102 = 811 ticks, marked at 100: -11 ticks x ₹10.
+	v := pnls[0]
+	if v.OpenQty != 8 || v.UnrealizedMinor != -11*1000 || v.FeesMinor != 50 || v.NetMinor != -11050 {
+		t.Fatalf("valuation = %+v", v)
+	}
+	if res[0].FilledQty != 8 {
+		t.Fatalf("result = %+v", res[0])
+	}
+}
+
+func TestLevelFillsRejectsMismatch(t *testing.T) {
+	sc := gpusim.Scenario{Buy: true, Qty: 8, Asks: []gpusim.Level{{101, 5}, {102, 7}}}
+	if _, err := LevelFills(sc, Result{FilledQty: 20, FillValueTicks: 0}); err == nil {
+		t.Fatal("want mismatch error")
 	}
 }
