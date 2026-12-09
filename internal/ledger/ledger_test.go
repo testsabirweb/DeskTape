@@ -188,3 +188,11 @@ func TestOpeningInventoryIsAnEpisode(t *testing.T) {
 	}
 	check(t, "episode realized", p.Episodes[0].RealizedMinor, 5*2*1000)
 }
+
+func TestSubtractionOverflowRejected(t *testing.T) {
+	l := newLedger(t)
+	err := l.Open(Opening{LotID: "L1", Key: key, Qty: 1, CostTicks: math.MinInt64, PriorMarkTicks: math.MaxInt64, HasPriorMark: true})
+	if err == nil {
+		t.Fatal("subtracting extreme marks must fail, not wrap")
+	}
+}

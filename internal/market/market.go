@@ -140,7 +140,7 @@ func Replay(events []Event, workers int) ([]Partition, error) {
 		err   error
 	}
 	jobs := make(chan job)
-	results := make(chan outcome)
+	results := make(chan outcome, len(order))
 	for w := 0; w < workers; w++ {
 		go func() {
 			for j := range jobs {
@@ -157,12 +157,20 @@ func Replay(events []Event, workers int) ([]Partition, error) {
 	}()
 
 	parts := make([]Partition, len(order))
+	var firstErr error
+	errIdx := len(order)
 	for range order {
 		r := <-results
 		if r.err != nil {
-			return nil, r.err
+			if r.index < errIdx {
+				firstErr, errIdx = r.err, r.index
+			}
+			continue
 		}
 		parts[r.index] = r.part
+	}
+	if firstErr != nil {
+		return nil, firstErr
 	}
 	return parts, nil
 }

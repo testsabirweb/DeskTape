@@ -184,7 +184,11 @@ func (l *Ledger) Open(o Opening) error {
 		p.PriorMarkMissing = true
 		return nil
 	}
-	u, ok := mul3(o.Qty, o.PriorMarkTicks-o.CostTicks, p.TickValueMinor)
+	diff, ok := sub(o.PriorMarkTicks, o.CostTicks)
+	var u int64
+	if ok {
+		u, ok = mul3(o.Qty, diff, p.TickValueMinor)
+	}
 	if ok {
 		p.PriorUnrealizedMinor, ok = add(p.PriorUnrealizedMinor, u)
 	}
@@ -227,7 +231,11 @@ func (l *Ledger) Apply(f Fill) error {
 		lot := &p.Lots[0]
 		dir := sign(lot.Qty) // +1 closing a long, -1 closing a short
 		matched := min(abs(remaining), abs(lot.Qty))
-		pnl, ok := mul3(dir*(f.PriceTicks-lot.PriceTicks), matched, p.TickValueMinor)
+		diff, ok := sub(f.PriceTicks, lot.PriceTicks)
+		var pnl int64
+		if ok {
+			pnl, ok = mul3(dir*diff, matched, p.TickValueMinor)
+		}
 		if ok {
 			p.RealizedMinor, ok = add(p.RealizedMinor, pnl)
 		}
@@ -352,7 +360,11 @@ func (p *Position) Value(markTicks int64, hasMark bool) Valuation {
 		v.Issues = append(v.Issues, fmt.Sprintf("open position of %d contract(s) has no close mark", v.OpenQty))
 	case hasMark:
 		for _, lot := range p.Lots {
-			u, ok := mul3(lot.Qty, markTicks-lot.PriceTicks, p.TickValueMinor)
+			diff, ok := sub(markTicks, lot.PriceTicks)
+			var u int64
+			if ok {
+				u, ok = mul3(lot.Qty, diff, p.TickValueMinor)
+			}
 			if ok {
 				v.UnrealizedMinor, ok = add(v.UnrealizedMinor, u)
 			}
@@ -409,6 +421,14 @@ func mul3(a, b, c int64) (int64, bool) {
 		return 0, false
 	}
 	return mul(ab, c)
+}
+
+func sub(a, b int64) (int64, bool) {
+	c := a - b
+	if (b < 0 && c < a) || (b > 0 && c > a) {
+		return 0, false
+	}
+	return c, true
 }
 
 func add(a, b int64) (int64, bool) {
