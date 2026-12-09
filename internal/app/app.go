@@ -3,11 +3,17 @@
 package app
 
 import (
+	"encoding/json"
 	"flag"
 	"fmt"
 	"io"
+	"runtime"
+	"strings"
+	"text/tabwriter"
+	"time"
 
 	"github.com/testsabirweb/DeskTape/internal/dataset"
+	"github.com/testsabirweb/DeskTape/internal/market"
 	"github.com/testsabirweb/DeskTape/internal/report"
 )
 
@@ -15,13 +21,22 @@ const usage = `desk — reference trading desk analytics
 
 Usage:
   desk close -file <dataset.json> [-json]
+  desk book  -file <book.json> [-workers N] [-json]
+             [-at <RFC3339> -venue <v> -instrument <i> -session <s>]
 
 Commands:
-  close   Build the closing report from a dataset file.
+  close   Build the closing report from a session dataset.
+  book    Replay partitioned order-book events and optionally answer an
+          as-of lookup.
 
 Flags:
-  -file   Path to the dataset JSON (required).
-  -json   Emit JSON instead of text.
+  -file        Path to the input JSON (required).
+  -json        Emit JSON instead of text.
+  -workers     Goroutines for independent book partitions (book only).
+  -at          As-of timestamp, RFC3339 (book only).
+  -venue       Venue of the as-of book (book only).
+  -instrument  Instrument of the as-of book (book only).
+  -session     Session of the as-of book (book only).
 `
 
 // Run executes a desk command and returns a process exit code.
@@ -36,10 +51,164 @@ func Run(args []string, stdout, stderr io.Writer) int {
 		return 0
 	case "close":
 		return runClose(args[1:], stdout, stderr)
+	case "book":
+		return runBook(args[1:], stdout, stderr)
 	default:
 		fmt.Fprintf(stderr, "desk: unknown command %q\n\n%s", args[0], usage)
 		return 2
 	}
+}
+
+func runBook(args []string, stdout, stderr io.Writer) int {
+	fs := flag.NewFlagSet("book", flag.ContinueOnError)
+	fs.SetOutput(stderr)
+	file := fs.String("file", "", "book event JSON file")
+	workers := fs.Int("workers", runtime.NumCPU(), "worker goroutines")
+	asJSON := fs.Bool("json", false, "emit JSON")
+	at := fs.String("at", "", "as-of timestamp (RFC3339)")
+	venue := fs.String("venue", "", "as-of venue")
+	instrument := fs.String("instrument", "", "as-of instrument")
+	session := fs.String("session", "", "as-of session")
+	fs.Usage = func() { fmt.Fprint(stderr, usage) }
+	if err := fs.Parse(args); err != nil {
+		return 2
+	}
+	if *file == "" {
+		fmt.Fprintln(stderr, "desk book: -file is required")
+		return 2
+	}
+
+	ds, err := market.Load(*file)
+	if err != nil {
+		fmt.Fprintf(stderr, "desk book: %v\n", err)
+		return 1
+	}
+	parts, err := market.Replay(ds.Events, *workers)
+	if err != nil {
+		fmt.Fprintf(stderr, "desk book: %v\n", err)
+		return 1
+	}
+
+	var query *bookQuery
+	if *at != "" {
+		ts, err := time.Parse(time.RFC3339, *at)
+		if err != nil {
+			fmt.Fprintf(stderr, "desk book: -at must be RFC3339: %v\n", err)
+			return 2
+		}
+		if *venue == "" || *instrument == "" || *session == "" {
+			fmt.Fprintln(stderr, "desk book: -at requires -venue, -instrument and -session")
+			return 2
+		}
+		query = &bookQuery{Key: market.Key{Venue: *venue, Instrument: *instrument, Session: *session}, At: ts.UTC()}
+		for i := range parts {
+			if parts[i].Key == query.Key {
+				query.State, query.Found = parts[i].AsOf(query.At)
+				break
+			}
+		}
+	}
+
+	if *asJSON {
+		return writeBookJSON(stdout, stderr, ds, parts, query)
+	}
+	return writeBookText(stdout, stderr, ds, parts, query)
+}
+
+type bookQuery struct {
+	Key   market.Key
+	At    time.Time
+	State market.BookState
+	Found bool
+}
+
+type bookFile struct {
+	Version    string             `json:"version"`
+	Label      string             `json:"label"`
+	Seed       *int64             `json:"seed,omitempty"`
+	Workers    int                `json:"workers"`
+	Partitions []market.Partition `json:"partitions"`
+	AsOf       *bookQueryJSON     `json:"as_of,omitempty"`
+}
+
+type bookQueryJSON struct {
+	Key   market.Key        `json:"key"`
+	At    string            `json:"at"`
+	Found bool              `json:"found"`
+	State *market.BookState `json:"state,omitempty"`
+}
+
+func writeBookJSON(stdout, stderr io.Writer, ds *market.Dataset, parts []market.Partition, q *bookQuery) int {
+	out := bookFile{Version: ds.Version, Label: ds.Label, Seed: ds.Seed, Workers: len(parts), Partitions: parts}
+	if q != nil {
+		qj := &bookQueryJSON{Key: q.Key, At: q.At.Format(time.RFC3339), Found: q.Found}
+		if q.Found {
+			st := q.State
+			qj.State = &st
+		}
+		out.AsOf = qj
+	}
+	enc := json.NewEncoder(stdout)
+	enc.SetIndent("", "  ")
+	if err := enc.Encode(out); err != nil {
+		fmt.Fprintf(stderr, "desk book: %v\n", err)
+		return 1
+	}
+	return 0
+}
+
+func writeBookText(stdout, stderr io.Writer, ds *market.Dataset, parts []market.Partition, q *bookQuery) int {
+	fmt.Fprintf(stdout, "Book replay — %s · %s", ds.Label, ds.Version)
+	if ds.Seed != nil {
+		fmt.Fprintf(stdout, " (seed %d)", *ds.Seed)
+	}
+	fmt.Fprintf(stdout, "\nPartitions %d\n\n", len(parts))
+
+	tw := tabwriter.NewWriter(stdout, 2, 4, 2, ' ', 0)
+	fmt.Fprintln(tw, "PARTITION\tRELIABLE\tLAST SEQ\tMESSAGES\tAPPLIED\tIGNORED\tGAPS\tBEST BID\tBEST ASK\tCHECKSUM")
+	for _, p := range parts {
+		rel := "no"
+		if p.Reliable {
+			rel = "yes"
+		}
+		fmt.Fprintf(tw, "%s\t%s\t%d\t%d\t%d\t%d\t%d\t%s\t%s\t%016x\n",
+			p.Key, rel, p.LastSeq, p.Messages, p.Applied, p.Ignored, p.Gaps,
+			bestLevel(p.Book.Bids), bestLevel(p.Book.Asks), p.Checksum)
+	}
+	if err := tw.Flush(); err != nil {
+		fmt.Fprintf(stderr, "desk book: %v\n", err)
+		return 1
+	}
+
+	if q != nil {
+		fmt.Fprintf(stdout, "\nAs-of %s at %s\n", q.Key, q.At.Format(time.RFC3339))
+		if !q.Found {
+			fmt.Fprintln(stdout, "  no reliable book at or before that time")
+		} else {
+			fmt.Fprintf(stdout, "  seq %d, %s\n", q.State.Seq, q.State.Time)
+			fmt.Fprintf(stdout, "  bids: %s\n", levelList(q.State.Bids))
+			fmt.Fprintf(stdout, "  asks: %s\n", levelList(q.State.Asks))
+		}
+	}
+	return 0
+}
+
+func bestLevel(ls []market.Level) string {
+	if len(ls) == 0 {
+		return "-"
+	}
+	return fmt.Sprintf("%d×%d", ls[0].PriceTicks, ls[0].Size)
+}
+
+func levelList(ls []market.Level) string {
+	if len(ls) == 0 {
+		return "-"
+	}
+	parts := make([]string, len(ls))
+	for i, l := range ls {
+		parts[i] = fmt.Sprintf("%d×%d", l.PriceTicks, l.Size)
+	}
+	return strings.Join(parts, ", ")
 }
 
 func runClose(args []string, stdout, stderr io.Writer) int {

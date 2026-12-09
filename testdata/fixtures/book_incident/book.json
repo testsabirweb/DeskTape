@@ -1,0 +1,32 @@
+{
+  "version": "book-incident-v1",
+  "seed": 20261209,
+  "label": "synthetic",
+  "events": [
+    { "venue": "NSE", "instrument": "NIFTY-FUT", "session": "2026-12-09", "seq": 1, "ts": "2026-12-09T10:00:00Z", "kind": "SNAPSHOT", "side": "BID", "price_ticks": 100, "size": 10 },
+    { "venue": "NSE", "instrument": "NIFTY-FUT", "session": "2026-12-09", "seq": 1, "ts": "2026-12-09T10:00:00Z", "kind": "SNAPSHOT", "side": "BID", "price_ticks": 99, "size": 12 },
+    { "venue": "NSE", "instrument": "NIFTY-FUT", "session": "2026-12-09", "seq": 1, "ts": "2026-12-09T10:00:00Z", "kind": "SNAPSHOT", "side": "ASK", "price_ticks": 101, "size": 8 },
+    { "venue": "NSE", "instrument": "NIFTY-FUT", "session": "2026-12-09", "seq": 1, "ts": "2026-12-09T10:00:00Z", "kind": "SNAPSHOT", "side": "ASK", "price_ticks": 102, "size": 9 },
+
+    { "venue": "NSE", "instrument": "BANKNIFTY-FUT", "session": "2026-12-09", "seq": 1, "ts": "2026-12-09T10:00:00Z", "kind": "SNAPSHOT", "side": "BID", "price_ticks": 200, "size": 5 },
+    { "venue": "NSE", "instrument": "BANKNIFTY-FUT", "session": "2026-12-09", "seq": 1, "ts": "2026-12-09T10:00:00Z", "kind": "SNAPSHOT", "side": "ASK", "price_ticks": 201, "size": 6 },
+
+    { "venue": "NSE", "instrument": "NIFTY-FUT", "session": "2026-12-09", "seq": 2, "ts": "2026-12-09T10:01:00Z", "kind": "DELTA", "side": "ASK", "price_ticks": 101, "size": 4 },
+    { "venue": "NSE", "instrument": "BANKNIFTY-FUT", "session": "2026-12-09", "seq": 2, "ts": "2026-12-09T10:05:00Z", "kind": "DELTA", "side": "BID", "price_ticks": 200, "size": 7 },
+
+    { "venue": "NSE", "instrument": "NIFTY-FUT", "session": "2026-12-09", "seq": 3, "ts": "2026-12-09T10:06:00Z", "kind": "DELTA", "side": "BID", "price_ticks": 100, "size": 0 },
+    { "venue": "NSE", "instrument": "NIFTY-FUT", "session": "2026-12-09", "seq": 4, "ts": "2026-12-09T10:12:00Z", "kind": "DELTA", "side": "ASK", "price_ticks": 101, "size": 0 },
+    { "venue": "NSE", "instrument": "NIFTY-FUT", "session": "2026-12-09", "seq": 4, "ts": "2026-12-09T10:12:00Z", "kind": "DELTA", "side": "ASK", "price_ticks": 100, "size": 6 },
+    { "venue": "NSE", "instrument": "BANKNIFTY-FUT", "session": "2026-12-09", "seq": 3, "ts": "2026-12-09T10:12:00Z", "kind": "DELTA", "side": "ASK", "price_ticks": 201, "size": 3 },
+
+    { "venue": "NSE", "instrument": "NIFTY-FUT", "session": "2026-12-09", "seq": 5, "ts": "2026-12-09T10:12:30Z", "kind": "DELTA", "side": "BID", "price_ticks": 99, "size": 0 },
+    { "venue": "NSE", "instrument": "NIFTY-FUT", "session": "2026-12-09", "seq": 5, "ts": "2026-12-09T10:12:30Z", "kind": "DELTA", "side": "BID", "price_ticks": 98, "size": 9 },
+
+    { "venue": "NSE", "instrument": "NIFTY-FUT", "session": "2026-12-09", "seq": 7, "ts": "2026-12-09T10:13:00Z", "kind": "DELTA", "side": "BID", "price_ticks": 98, "size": 0 },
+    { "venue": "NSE", "instrument": "NIFTY-FUT", "session": "2026-12-09", "seq": 8, "ts": "2026-12-09T10:13:30Z", "kind": "DELTA", "side": "ASK", "price_ticks": 100, "size": 0 },
+
+    { "venue": "NSE", "instrument": "NIFTY-FUT", "session": "2026-12-09", "seq": 9, "ts": "2026-12-09T10:15:00Z", "kind": "SNAPSHOT", "side": "BID", "price_ticks": 97, "size": 10 },
+    { "venue": "NSE", "instrument": "NIFTY-FUT", "session": "2026-12-09", "seq": 9, "ts": "2026-12-09T10:15:00Z", "kind": "SNAPSHOT", "side": "ASK", "price_ticks": 98, "size": 7 },
+    { "venue": "NSE", "instrument": "NIFTY-FUT", "session": "2026-12-09", "seq": 10, "ts": "2026-12-09T10:15:30Z", "kind": "DELTA", "side": "BID", "price_ticks": 97, "size": 8 }
+  ]
+}

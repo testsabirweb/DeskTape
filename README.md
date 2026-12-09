@@ -4,10 +4,10 @@ A reference trading desk analyst: ingest a session of orders, fills, marks
 and opening inventory, close the books deterministically, and (later)
 investigate drawdowns and replay execution scenarios.
 
-Status: **step 1 (close the books) is complete** — reference ledger,
-closing report with drawdown and contributors, CLI and fixtures. Step 2
-(market replay), the CUDA execution simulator and the AI analyst are still
-to come.
+Status: **step 1 (close the books) is complete**; **step 2 (market replay)
+is in progress** — partitioned book reconstruction, sequence-gap handling
+and as-of lookup work; checkpointing, streaming and the large-file path are
+next. The CUDA execution simulator and the AI analyst are still to come.
 
 ## Quick start
 
@@ -73,6 +73,24 @@ JSON output for tooling:
   net P&L at the peak sample with the trough sample. A trader flat through
   the interval appears with zero change rather than being silently dropped.
 
+## Order-book replay
+
+Book events are partitioned by venue, instrument and session. Independent
+partitions replay in a bounded Go worker pool; within a partition, messages
+apply in sequence order. A sequence gap marks the book unusable until a
+snapshot restores it, and the as-of lookup never returns a book that is
+unreliable or a quote timestamped after the requested time:
+
+```sh
+./desk book -file testdata/fixtures/book_incident/book.json -workers 4
+./desk book -file testdata/fixtures/book_incident/book.json \
+  -at 2026-12-09T10:15:20Z -venue NSE -instrument NIFTY-FUT -session 2026-12-09
+```
+
+The fixture seeds a gap between sequences 5 and 7 that the 10:15 snapshot
+heals. Running with one worker and with four produces identical checksums,
+which the tests assert.
+
 ## Dataset format
 
 One JSON document: `version`, `seed`, `label`, `currency`, `instruments`,
@@ -99,13 +117,15 @@ go test ./...
 
 Covers the ₹76 hand check, FIFO ordering, shorts, reversals, overnight
 holdings, missing marks, overflow, duplicates, corrections, unknown
-strategy tags, JSON strictness, reconciliation, reproducible output, and
-the seeded incident's drawdown interval, contributors and fourth-trader
-exclusion.
+strategy tags, JSON strictness, reconciliation, reproducible output, the
+seeded incident's drawdown interval and contributors, worker-count-
+independent book replay, gap recovery, and as-of lookups that cannot see
+later quotes.
 
 ## Not yet done
 
-- Step 2: parallel market reconstruction (partitioned book replay, sequence
-  gaps, checkpoints, as-of lookup).
+- Step 2 remainder: checkpointing with atomic publish and retry
+  verification, streaming batches with bounded queues and peak-memory
+  measurement, carrying positions across session boundaries.
 - Steps 3–5: full incident investigation against book data, CPU/CUDA
   execution scenarios, AI analyst with evidence tools, benchmarks.
