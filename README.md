@@ -96,6 +96,23 @@ heals. Running with one worker and with four produces identical checksums,
 which the tests assert. `-checkpoint` writes a manifest atomically on the
 first run and verifies version, offset, sequence and checksums on a retry.
 
+## Replay benchmark
+
+`go test ./internal/market -bench BenchmarkReplay -benchtime=300ms` replays
+8 partitions × 5,000 messages (40,009 events) on an i5-13400F (Go 1.27.1,
+linux/amd64):
+
+| workers | events/s | ns/op |
+|---|---|---|
+| 1 | 398,671 | 100,353,777 |
+| 2 | 639,663 | 62,545,647 |
+| 4 | 988,103 | 40,489,799 |
+| 8 | 978,067 | 40,905,292 |
+
+Scaling flattens at four workers on this machine. The current replay keeps
+a top-of-book checkpoint per message (~90 MB for this run), so the
+streaming/bounded-queue path is the next step before large files.
+
 ## Dataset format
 
 One JSON document: `version`, `seed`, `label`, `currency`, `instruments`,
