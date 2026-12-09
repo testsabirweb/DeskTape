@@ -13,6 +13,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"sort"
 	"strings"
 	"time"
 
@@ -68,10 +69,22 @@ type Opening struct {
 	PriorMarkTicks *int64 `json:"prior_mark_ticks,omitempty"`
 }
 
-// Mark is the closing mark for one instrument.
+// Mark is one mark for an instrument. A mark with a timestamp joins the
+// session timeline; an untimestamped mark is a closing mark. The last mark
+// listed for an instrument (by file order) is used for the close.
 type Mark struct {
 	Instrument string `json:"instrument"`
 	MarkTicks  int64  `json:"mark_ticks"`
+	Ts         string `json:"ts,omitempty"`
+
+	ts time.Time
+}
+
+// MarkPoint is a timestamped mark in session order.
+type MarkPoint struct {
+	Instrument string
+	Ticks      int64
+	Time       time.Time
 }
 
 // Capital is the capital allocated to a trader for the session.
@@ -155,10 +168,25 @@ func (d *Dataset) prepare() error {
 		}
 		instruments[in.ID] = in
 	}
+	lastMarkTs := map[string]time.Time{}
 	for i := range d.Marks {
-		if _, ok := instruments[d.Marks[i].Instrument]; !ok {
-			return fmt.Errorf("marks[%d]: unknown instrument %q", i, d.Marks[i].Instrument)
+		m := &d.Marks[i]
+		if _, ok := instruments[m.Instrument]; !ok {
+			return fmt.Errorf("marks[%d]: unknown instrument %q", i, m.Instrument)
 		}
+		if m.Ts == "" {
+			continue
+		}
+		ts, err := time.Parse(time.RFC3339, m.Ts)
+		if err != nil {
+			return fmt.Errorf("marks[%d] (%s): ts must be RFC3339: %w", i, m.Instrument, err)
+		}
+		m.ts = ts.UTC()
+		if prev, ok := lastMarkTs[m.Instrument]; ok && m.ts.Before(prev) {
+			return fmt.Errorf("mark for %s at %s is before the previous mark at %s; marks must be in time order",
+				m.Instrument, m.ts.Format(time.RFC3339), prev.Format(time.RFC3339))
+		}
+		lastMarkTs[m.Instrument] = m.ts
 	}
 	seenCapital := map[string]bool{}
 	for i, c := range d.Capital {
@@ -307,9 +335,9 @@ func sameFill(a, b Fill) bool {
 	return a == b
 }
 
-// Ledger builds the reference ledger, applying opening inventory then fills
-// in time order. It also returns the closing mark per instrument.
-func (d *Dataset) Ledger() (*ledger.Ledger, map[string]int64, error) {
+// NewLedger returns a ledger over the dataset instruments with opening
+// inventory loaded and no fills applied.
+func (d *Dataset) NewLedger() (*ledger.Ledger, error) {
 	instruments := make(map[string]ledger.Instrument, len(d.Instruments))
 	for _, in := range d.Instruments {
 		instruments[in.ID] = ledger.Instrument{
@@ -320,7 +348,6 @@ func (d *Dataset) Ledger() (*ledger.Ledger, map[string]int64, error) {
 		}
 	}
 	l := ledger.New(instruments)
-
 	for _, o := range d.Opening {
 		op := ledger.Opening{
 			LotID:        o.LotID,
@@ -336,29 +363,65 @@ func (d *Dataset) Ledger() (*ledger.Ledger, map[string]int64, error) {
 			op.PriorMarkTicks = *o.PriorMarkTicks
 		}
 		if err := l.Open(op); err != nil {
-			return nil, nil, err
+			return nil, err
 		}
 	}
+	return l, nil
+}
 
+// ApplyFill applies one validated fill to l.
+func (d *Dataset) ApplyFill(l *ledger.Ledger, f Fill) error {
+	side, _ := ledger.ParseSide(f.Side) // validated in prepare
+	return l.Apply(ledger.Fill{
+		Key:         ledger.Key{Trader: f.Trader, Strategy: f.Strategy, Instrument: f.Instrument},
+		Side:        side,
+		Qty:         f.Qty,
+		PriceTicks:  f.PriceTicks,
+		FeeMinor:    f.FeeMinor,
+		ExecutionID: f.ExecutionID,
+		Timestamp:   f.ts,
+	})
+}
+
+// CloseMarks returns the closing mark per instrument: the last mark listed
+// for that instrument.
+func (d *Dataset) CloseMarks() map[string]int64 {
 	marks := make(map[string]int64, len(d.Marks))
 	for _, m := range d.Marks {
 		marks[m.Instrument] = m.MarkTicks
 	}
+	return marks
+}
 
+// MarkPoints returns the timestamped marks sorted by time. Untimestamped
+// closing marks are not included: they must not leak backwards into the
+// timeline.
+func (d *Dataset) MarkPoints() []MarkPoint {
+	var pts []MarkPoint
+	for _, m := range d.Marks {
+		if m.Ts == "" {
+			continue
+		}
+		pts = append(pts, MarkPoint{Instrument: m.Instrument, Ticks: m.MarkTicks, Time: m.ts})
+	}
+	sort.SliceStable(pts, func(i, j int) bool { return pts[i].Time.Before(pts[j].Time) })
+	return pts
+}
+
+// Time is the execution timestamp in UTC.
+func (f Fill) Time() time.Time { return f.ts }
+
+// Ledger builds the reference ledger, applying opening inventory then fills
+// in time order. It also returns the closing mark per instrument.
+func (d *Dataset) Ledger() (*ledger.Ledger, map[string]int64, error) {
+	l, err := d.NewLedger()
+	if err != nil {
+		return nil, nil, err
+	}
 	for _, f := range d.Fills {
-		side, _ := ledger.ParseSide(f.Side) // validated in prepare
-		err := l.Apply(ledger.Fill{
-			Key:         ledger.Key{Trader: f.Trader, Strategy: f.Strategy, Instrument: f.Instrument},
-			Side:        side,
-			Qty:         f.Qty,
-			PriceTicks:  f.PriceTicks,
-			FeeMinor:    f.FeeMinor,
-			ExecutionID: f.ExecutionID,
-			Timestamp:   f.ts,
-		})
-		if err != nil {
+		if err := d.ApplyFill(l, f); err != nil {
 			return nil, nil, err
 		}
 	}
-	return l, marks, nil
+	return l, d.CloseMarks(), nil
 }

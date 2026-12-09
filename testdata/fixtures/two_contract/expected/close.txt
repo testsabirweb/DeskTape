@@ -10,6 +10,10 @@ TRADER  STRATEGY  INSTRUMENT  OPEN  REALIZED  UNREALIZED  FEES   NET     STATUS
 T1      momentum  NIFTY-DEC   +1    ₹50.00    ₹30.00      ₹4.00  ₹76.00  complete
   T1/momentum/NIFTY-DEC fills: X1, X2
 
+Closed episodes
+TRADER  BEST CLOSED  NET  WORST CLOSED  NET
+T1      -            -    -             -
+
 Strategies
 STRATEGY  TRADERS  NET     FEES   FILLS  STATUS
 momentum  1        ₹76.00  ₹4.00  2      complete

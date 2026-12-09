@@ -1,0 +1,113 @@
+{
+  "version": "incident-three-traders-v1",
+  "seed": 20261209,
+  "label": "synthetic",
+  "currency": "INR",
+  "instruments": [
+    {
+      "id": "NIFTY-FUT",
+      "underlying": "NIFTY",
+      "expiry": "2026-12-25",
+      "tick_size": "0.05",
+      "tick_value_minor": 1000,
+      "currency": "INR"
+    }
+  ],
+  "capital": [
+    { "trader": "T-MOM", "capital_minor": 100000000 },
+    { "trader": "T-REV", "capital_minor": 100000000 },
+    { "trader": "T-BRK", "capital_minor": 100000000 },
+    { "trader": "T-CHURN", "capital_minor": 100000000 }
+  ],
+  "marks": [
+    { "instrument": "NIFTY-FUT", "mark_ticks": 100, "ts": "2026-12-09T09:20:00Z" },
+    { "instrument": "NIFTY-FUT", "mark_ticks": 99, "ts": "2026-12-09T09:30:00Z" },
+    { "instrument": "NIFTY-FUT", "mark_ticks": 98, "ts": "2026-12-09T09:40:00Z" },
+    { "instrument": "NIFTY-FUT", "mark_ticks": 101, "ts": "2026-12-09T09:50:00Z" },
+    { "instrument": "NIFTY-FUT", "mark_ticks": 102, "ts": "2026-12-09T10:00:00Z" },
+    { "instrument": "NIFTY-FUT", "mark_ticks": 99, "ts": "2026-12-09T10:06:00Z" },
+    { "instrument": "NIFTY-FUT", "mark_ticks": 97, "ts": "2026-12-09T10:12:00Z" },
+    { "instrument": "NIFTY-FUT", "mark_ticks": 98, "ts": "2026-12-09T10:15:00Z" },
+    { "instrument": "NIFTY-FUT", "mark_ticks": 98 }
+  ],
+  "fills": [
+    {
+      "source_event_id": "EV-M1",
+      "execution_id": "M1",
+      "order_id": "O-M1",
+      "trader": "T-MOM",
+      "strategy": "momentum",
+      "instrument": "NIFTY-FUT",
+      "side": "BUY",
+      "qty": 2,
+      "price_ticks": 99,
+      "fee_minor": 200,
+      "ts": "2026-12-09T09:21:00Z"
+    },
+    {
+      "source_event_id": "EV-C1",
+      "execution_id": "C1",
+      "order_id": "O-C1",
+      "trader": "T-CHURN",
+      "strategy": "scalper",
+      "instrument": "NIFTY-FUT",
+      "side": "BUY",
+      "qty": 1,
+      "price_ticks": 99,
+      "fee_minor": 100,
+      "ts": "2026-12-09T09:31:00Z"
+    },
+    {
+      "source_event_id": "EV-C2",
+      "execution_id": "C2",
+      "order_id": "O-C2",
+      "trader": "T-CHURN",
+      "strategy": "scalper",
+      "instrument": "NIFTY-FUT",
+      "side": "SELL",
+      "qty": 1,
+      "price_ticks": 98,
+      "fee_minor": 100,
+      "ts": "2026-12-09T09:40:00Z"
+    },
+    {
+      "source_event_id": "EV-B1",
+      "execution_id": "B1",
+      "order_id": "O-B1",
+      "trader": "T-BRK",
+      "strategy": "breakout",
+      "instrument": "NIFTY-FUT",
+      "side": "BUY",
+      "qty": 3,
+      "price_ticks": 101,
+      "fee_minor": 300,
+      "ts": "2026-12-09T09:55:00Z"
+    },
+    {
+      "source_event_id": "EV-R1",
+      "execution_id": "R1",
+      "order_id": "O-R1",
+      "trader": "T-REV",
+      "strategy": "meanrev",
+      "instrument": "NIFTY-FUT",
+      "side": "BUY",
+      "qty": 1,
+      "price_ticks": 102,
+      "fee_minor": 100,
+      "ts": "2026-12-09T10:01:00Z"
+    },
+    {
+      "source_event_id": "EV-R2",
+      "execution_id": "R2",
+      "order_id": "O-R2",
+      "trader": "T-REV",
+      "strategy": "meanrev",
+      "instrument": "NIFTY-FUT",
+      "side": "SELL",
+      "qty": 1,
+      "price_ticks": 97,
+      "fee_minor": 100,
+      "ts": "2026-12-09T10:12:00Z"
+    }
+  ]
+}

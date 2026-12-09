@@ -4,9 +4,10 @@ A reference trading desk analyst: ingest a session of orders, fills, marks
 and opening inventory, close the books deterministically, and (later)
 investigate drawdowns and replay execution scenarios.
 
-Status: **step 1 (close the books) is implemented** — reference ledger,
-closing report, CLI and fixtures. Market replay, incident investigation,
-the CUDA execution simulator and the AI analyst are still to come.
+Status: **step 1 (close the books) is complete** — reference ledger,
+closing report with drawdown and contributors, CLI and fixtures. Step 2
+(market replay), the CUDA execution simulator and the AI analyst are still
+to come.
 
 ## Quick start
 
@@ -20,6 +21,19 @@ the remaining contract at 103, and charges ₹4 total fees. The report must
 show realised ₹50.00, unrealised ₹30.00, fees ₹4.00 and **net ₹76.00**.
 `expected/close.txt` is the golden report; re-running the command is
 byte-for-byte reproducible.
+
+The seeded incident fixture puts three traders on different strategies long
+the same underlying during a 12-minute fall, with a fourth trader who lost
+earlier and was flat through the interval:
+
+```sh
+./desk close -file testdata/fixtures/incident_three_traders/dataset.json
+```
+
+It reports the drawdown interval (10:00 → 10:12), the ₹302 drawdown, and
+contributors by trader, strategy and instrument; T-CHURN shows ₹0 of change
+and can be ruled out. This is a synthetic case: the report is labelled
+`synthetic` and seeded.
 
 JSON output for tooling:
 
@@ -51,6 +65,13 @@ JSON output for tooling:
   rather than dropped.
 - **Every report carries its dataset version, seed and `synthetic` /
   `observed` label.**
+- **No look-ahead in the equity curve.** Drawdown is computed from a
+  timestamped mark series; an untimestamped closing mark is never used at
+  an earlier time. Points without a mark for an open position are marked
+  incomplete, and a drawdown across them is labelled incomplete.
+- **Drawdown attribution** compares each trader, strategy and instrument's
+  net P&L at the peak sample with the trough sample. A trader flat through
+  the interval appears with zero change rather than being silently dropped.
 
 ## Dataset format
 
@@ -78,12 +99,13 @@ go test ./...
 
 Covers the ₹76 hand check, FIFO ordering, shorts, reversals, overnight
 holdings, missing marks, overflow, duplicates, corrections, unknown
-strategy tags, JSON strictness, reconciliation and reproducible output.
+strategy tags, JSON strictness, reconciliation, reproducible output, and
+the seeded incident's drawdown interval, contributors and fourth-trader
+exclusion.
 
 ## Not yet done
 
-- Drawdown timeline for the closing report (needs the marked equity curve
-  from step 3) and return-on-capital ranking for traders without allocated
-  capital.
-- Everything after step 1: parallel market replay, incident investigation,
-  CPU/CUDA execution scenarios, AI analyst, benchmarks.
+- Step 2: parallel market reconstruction (partitioned book replay, sequence
+  gaps, checkpoints, as-of lookup).
+- Steps 3–5: full incident investigation against book data, CPU/CUDA
+  execution scenarios, AI analyst with evidence tools, benchmarks.

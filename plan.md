@@ -35,7 +35,7 @@ Persist source events before transforming them. Use UTC internally and the venue
 - [x] Create a deterministic fixture and implement a single-threaded reference ledger. Pick FIFO for realized P&L. Track open lots, realized P&L, mark-to-market P&L and fees separately. Daily net P&L includes the change in unrealized P&L since the prior close.
 - [x] Start with a hand-checkable case. Buy 2 contracts at 100 ticks, sell 1 at 105, and mark the other at 103. With ₹10 per tick per contract and ₹4 total fees, the expected net is ₹76. Reimporting the input must still produce ₹76.
 - [x] Cover overnight holdings, position flips, duplicates, corrected fills, missing marks and unknown strategy tags. A missing mark makes the affected valuation incomplete.
-- [ ] Produce the closing report with trader rankings by net P&L and return on allocated capital, biggest closed-position win and loss, and strategy results. Show sample count, costs, drawdown and profit concentration. Define a closed position as a flat-to-flat episode per account, strategy and instrument. Split reversals at zero.
+- [x] Produce the closing report with trader rankings by net P&L and return on allocated capital, biggest closed-position win and loss, and strategy results. Show sample count, costs, drawdown and profit concentration. Define a closed position as a flat-to-flat episode per account, strategy and instrument. Split reversals at zero.
 
 **Finish when** every desk total reconciles to its component positions and a reader can open the fills behind any number.
 

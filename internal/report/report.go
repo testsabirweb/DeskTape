@@ -20,19 +20,20 @@ import (
 
 // Close is the complete closing report.
 type Close struct {
-	DatasetVersion      string     `json:"dataset_version"`
-	Label               string     `json:"label"`
-	Seed                *int64     `json:"seed,omitempty"`
-	Currency            string     `json:"currency"`
-	Fills               int        `json:"fills"`
-	DuplicateExecutions int        `json:"duplicate_executions_dropped"`
-	Corrections         int        `json:"corrections_applied"`
-	Marks               []Mark     `json:"marks,omitempty"`
-	Desk                Desk       `json:"desk"`
-	Traders             []Trader   `json:"traders"`
-	Strategies          []Strategy `json:"strategies,omitempty"`
-	Warnings            []string   `json:"warnings,omitempty"`
-	Reconciled          bool       `json:"reconciled"`
+	DatasetVersion      string        `json:"dataset_version"`
+	Label               string        `json:"label"`
+	Seed                *int64        `json:"seed,omitempty"`
+	Currency            string        `json:"currency"`
+	Fills               int           `json:"fills"`
+	DuplicateExecutions int           `json:"duplicate_executions_dropped"`
+	Corrections         int           `json:"corrections_applied"`
+	Marks               []Mark        `json:"marks,omitempty"`
+	Desk                Desk          `json:"desk"`
+	Traders             []Trader      `json:"traders"`
+	Strategies          []Strategy    `json:"strategies,omitempty"`
+	Warnings            []string      `json:"warnings,omitempty"`
+	Reconciled          bool          `json:"reconciled"`
+	Equity              []EquityPoint `json:"equity_curve,omitempty"`
 }
 
 // Mark is the closing mark used for one instrument.
@@ -52,6 +53,7 @@ type Desk struct {
 	LargestEpisode         *EpisodeRef `json:"largest_closed_episode,omitempty"`
 	GrossProfitMinor       int64       `json:"gross_profit_minor"`
 	ProfitConcentrationBps *int64      `json:"profit_concentration_bps,omitempty"`
+	Drawdown               *Drawdown   `json:"drawdown,omitempty"`
 }
 
 // Trader is one trader's session result.
@@ -339,6 +341,12 @@ func Build(ds *dataset.Dataset) (*Close, error) {
 	}
 	c.Desk = desk
 
+	samples, err := buildEquity(ds)
+	if err != nil {
+		return nil, err
+	}
+	c.Equity, c.Desk.Drawdown = computeDrawdown(samples)
+
 	if ds.UnknownStrategyFills > 0 {
 		c.Warnings = append(c.Warnings, fmt.Sprintf("%d fill(s) carry no strategy tag and are grouped as %s", ds.UnknownStrategyFills, dataset.UnknownStrategy))
 	}
@@ -525,6 +533,20 @@ func WriteText(w io.Writer, c *Close) error {
 		}
 	}
 
+	fmt.Fprintln(bw, "\nClosed episodes")
+	tw = tabwriter.NewWriter(bw, 2, 4, 2, ' ', 0)
+	fmt.Fprintln(tw, "TRADER\tBEST CLOSED\tNET\tWORST CLOSED\tNET")
+	for _, tr := range c.Traders {
+		fmt.Fprintf(tw, "%s\t%s\t%s\t%s\t%s\n",
+			tr.Trader,
+			episodeLabel(tr.BiggestWin), episodeNet(tr.BiggestWin, c.Currency),
+			episodeLabel(tr.BiggestLoss), episodeNet(tr.BiggestLoss, c.Currency),
+		)
+	}
+	if err := tw.Flush(); err != nil {
+		return err
+	}
+
 	if len(c.Strategies) > 0 {
 		fmt.Fprintln(bw, "\nStrategies")
 		tw = tabwriter.NewWriter(bw, 2, 4, 2, ' ', 0)
@@ -552,6 +574,20 @@ func WriteText(w io.Writer, c *Close) error {
 		deskLine += " (incomplete)"
 	}
 	fmt.Fprintln(bw, deskLine)
+	if dd := c.Desk.Drawdown; dd != nil {
+		fmt.Fprintf(bw, "Drawdown %s → %s: %s (peak %s, trough %s)",
+			dd.PeakTime, dd.TroughTime,
+			FormatMoney(dd.AmountMinor, c.Currency),
+			FormatMoney(dd.PeakMinor, c.Currency),
+			FormatMoney(dd.TroughMinor, c.Currency))
+		if !dd.Complete {
+			fmt.Fprint(bw, " — INCOMPLETE book coverage")
+		}
+		fmt.Fprintln(bw)
+		fmt.Fprintf(bw, "  traders:      %s\n", contributions(dd.ByTrader, c.Currency))
+		fmt.Fprintf(bw, "  strategies:   %s\n", contributions(dd.ByStrategy, c.Currency))
+		fmt.Fprintf(bw, "  instruments:  %s\n", contributions(dd.ByInstrument, c.Currency))
+	}
 	if c.Desk.LargestEpisode != nil {
 		e := c.Desk.LargestEpisode
 		fmt.Fprintf(bw, "Profit concentration: largest closed episode %s/%s/%s net %s = %s of gross episode profit %s\n",
@@ -579,6 +615,28 @@ func openSummary(q map[string]int64) string {
 	sort.Strings(parts)
 	if len(parts) == 0 {
 		return "flat"
+	}
+	return strings.Join(parts, ", ")
+}
+
+func episodeLabel(e *EpisodeRef) string {
+	if e == nil {
+		return "-"
+	}
+	return e.Strategy + "/" + e.Instrument
+}
+
+func episodeNet(e *EpisodeRef, currency string) string {
+	if e == nil {
+		return "-"
+	}
+	return FormatMoney(e.NetMinor, currency)
+}
+
+func contributions(cs []Contribution, currency string) string {
+	var parts []string
+	for _, c := range cs {
+		parts = append(parts, c.Name+" "+FormatMoney(c.ChangeMinor, currency))
 	}
 	return strings.Join(parts, ", ")
 }
