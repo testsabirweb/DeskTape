@@ -71,7 +71,7 @@ Persist source events before transforming them. Use UTC internally and the venue
 
 - [x] Expose typed read-only tools such as get_desk_close, explain_drawdown, compare_exposures and run_execution_scenario. Each tool returns units, timestamps, dataset version, coverage, record IDs and limitations.
 - [ ] Have the model select tools and explain their outputs. Generate official totals and rankings in the ledger. Validate every displayed numerical claim against a tool result and link it to the corresponding report or trade.
-- [ ] Enforce firm and desk access in the query layer. Apply per-request scenario budgets and cache by data version, permissions and parameters.
+- [x] Enforce firm and desk access in the query layer. Apply per-request scenario budgets and cache by data version, permissions and parameters.
 - [x] Evaluate questions with known answers, including “Who led after fees?”, “Which strategies shared the same underlying?”, “What changed at 100 ms?” and “Why is this interval inconclusive?” Test an unauthorized cross-desk query as well.
 
 **Finish when** a manager can go from briefing to incident to replay in one session, and missing evidence produces an explicit uncertainty statement.

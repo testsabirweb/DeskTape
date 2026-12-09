@@ -368,6 +368,8 @@ func runAsk(args []string, stdout, stderr io.Writer) int {
 	url := fs.String("url", "http://127.0.0.1:11434", "local model server")
 	rounds := fs.Int("max-rounds", 8, "maximum tool rounds")
 	verbose := fs.Bool("verbose", false, "log tool calls to stderr")
+	strict := fs.Bool("strict", false, "fail when the answer quotes unverified amounts")
+	maxScenarios := fs.Int("max-scenarios", 1000, "scenario budget per question")
 	firm := fs.String("firm", "", "firm allowed to be read")
 	desk := fs.String("desk", "", "desk allowed to be read")
 	fs.Usage = func() { fmt.Fprint(stderr, usage) }
@@ -378,14 +380,21 @@ func runAsk(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintln(stderr, "desk ask: -prompt is required")
 		return 2
 	}
-	c := &analyst.Chat{URL: *url, Model: *model, MaxRounds: *rounds, Policy: analyst.Policy{Firm: *firm, Desk: *desk}}
+	c := &analyst.Chat{URL: *url, Model: *model, MaxRounds: *rounds,
+		MaxScenarios: *maxScenarios, Policy: analyst.Policy{Firm: *firm, Desk: *desk}}
 	if *verbose {
 		c.Verbose = stderr
 	}
-	answer, _, err := c.Ask(*prompt)
+	answer, transcript, err := c.Ask(*prompt)
 	if err != nil {
 		fmt.Fprintf(stderr, "desk ask: %v\n", err)
 		return 1
+	}
+	if missing := analyst.UnverifiedAmounts(answer, transcript); len(missing) > 0 {
+		fmt.Fprintf(stderr, "desk ask: WARNING unverified amount(s) not in any tool result: %s\n", strings.Join(missing, ", "))
+		if *strict {
+			return 1
+		}
 	}
 	fmt.Fprintln(stdout, answer)
 	return 0

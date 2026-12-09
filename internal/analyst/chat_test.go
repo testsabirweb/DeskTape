@@ -88,3 +88,41 @@ func TestChatToolErrorIsReported(t *testing.T) {
 		t.Fatalf("answer = %q", answer)
 	}
 }
+
+func TestScenarioBudgetExceeded(t *testing.T) {
+	var bodies []string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		body, _ := io.ReadAll(r.Body)
+		bodies = append(bodies, string(body))
+		if len(bodies) == 1 {
+			json.NewEncoder(w).Encode(map[string]any{
+				"message": map[string]any{
+					"role": "assistant",
+					"tool_calls": []map[string]any{{
+						"function": map[string]any{
+							"name": "run_execution_scenario",
+							"arguments": map[string]any{
+								"book": "x", "venue": "NSE", "instrument": "I", "session": "S",
+								"side": "BUY", "qty": 1, "at": "2026-12-09T10:00:00Z",
+								"delays_ms": []int{0, 100}, "sizes": [][2]int{{1, 1}},
+							},
+						},
+					}},
+				},
+			})
+			return
+		}
+		json.NewEncoder(w).Encode(map[string]any{
+			"message": map[string]any{"role": "assistant", "content": "Budget exhausted."},
+		})
+	}))
+	defer srv.Close()
+
+	c := &Chat{URL: srv.URL, Model: "test", MaxRounds: 3, MaxScenarios: 1}
+	if _, _, err := c.Ask("run it"); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(bodies[1], "scenario budget exceeded") {
+		t.Fatalf("budget error not returned to model: %s", bodies[1])
+	}
+}

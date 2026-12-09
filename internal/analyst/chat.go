@@ -13,12 +13,13 @@ import (
 // Chat talks to a local OpenAI-style model server. It is written for
 // Ollama's /api/chat endpoint (Qwen models support tool calling there).
 type Chat struct {
-	URL       string
-	Model     string
-	MaxRounds int
-	Policy    Policy
-	Client    *http.Client
-	Verbose   io.Writer
+	URL          string
+	Model        string
+	MaxRounds    int
+	MaxScenarios int
+	Policy       Policy
+	Client       *http.Client
+	Verbose      io.Writer
 }
 
 const systemPrompt = `You are a trading desk analyst. Answer only from tool results.
@@ -93,6 +94,12 @@ func (c *Chat) Ask(question string) (answer string, transcript []chatMessage, er
 		{Role: "system", Content: systemPrompt},
 		{Role: "user", Content: question},
 	}
+	budget := c.MaxScenarios
+	if budget <= 0 {
+		budget = 1000
+	}
+	used := 0
+	cache := map[string]string{}
 
 	for round := 0; round < c.MaxRounds; round++ {
 		reqBody, err := json.Marshal(chatRequest{Model: c.Model, Messages: msgs, Tools: tools})
@@ -133,18 +140,58 @@ func (c *Chat) Ask(question string) (answer string, transcript []chatMessage, er
 			if len(args) == 0 || string(args) == "null" {
 				args = json.RawMessage(`{}`)
 			}
-			res, err := RunWithPolicy(call.Function.Name, args, c.Policy)
-			if err != nil {
-				res = map[string]any{"tool_error": err.Error()}
+			cacheKey := call.Function.Name + "|" + string(args) + "|" + c.Policy.Firm + "|" + c.Policy.Desk
+			payload, cached := cache[cacheKey]
+			if !cached {
+				if err := checkBudget(call.Function.Name, args, &used, budget); err != nil {
+					payload = mustJSON(map[string]any{"tool_error": err.Error()})
+				} else {
+					res, err := RunWithPolicy(call.Function.Name, args, c.Policy)
+					if err != nil {
+						res = map[string]any{"tool_error": err.Error()}
+					}
+					payload = mustJSON(res)
+				}
+				cache[cacheKey] = payload
 			}
-			payload, _ := json.Marshal(res)
 			if c.Verbose != nil {
-				fmt.Fprintf(c.Verbose, "tool %s %s -> %s\n", call.Function.Name, truncate(string(args), 200), truncate(string(payload), 300))
+				fmt.Fprintf(c.Verbose, "tool %s %s -> %s\n", call.Function.Name, truncate(string(args), 200), truncate(payload, 300))
 			}
-			msgs = append(msgs, chatMessage{Role: "tool", Content: string(payload)})
+			msgs = append(msgs, chatMessage{Role: "tool", Content: payload})
 		}
 	}
 	return "", msgs, fmt.Errorf("model exceeded %d tool rounds without answering", c.MaxRounds)
+}
+
+// checkBudget charges a scenario tool call against the per-request budget
+// before it runs. A cached call does not consume budget.
+func checkBudget(name string, args json.RawMessage, used *int, budget int) error {
+	if name != "run_execution_scenario" {
+		return nil
+	}
+	var a struct {
+		DelaysMs []int64    `json:"delays_ms"`
+		Sizes    [][2]int64 `json:"sizes"`
+	}
+	_ = json.Unmarshal(args, &a)
+	delays, sizes := len(a.DelaysMs), len(a.Sizes)
+	if delays == 0 {
+		delays = 4
+	}
+	if sizes == 0 {
+		sizes = 3
+	}
+	cost := delays * sizes
+	if *used+cost > budget {
+		return fmt.Errorf("scenario budget exceeded: %d of %d already used, this call needs %d", *used, budget, cost)
+	}
+	*used += cost
+	return nil
+}
+
+func mustJSON(v any) string {
+	b, _ := json.Marshal(v)
+	return string(b)
 }
 
 func truncate(s string, n int) string {

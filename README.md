@@ -251,6 +251,13 @@ evidence tools. Verified answers on the committed fixtures:
   evidence produces an explicit uncertainty statement.
 - Tool errors (missing file) become an explicit "evidence is missing"
   answer rather than an invented number.
+- Every `₹` amount in an answer is checked against the tool transcripts.
+  `desk ask -strict` fails if any amount does not appear in a tool result;
+  asking for "net plus fees" produced ₹76.40 / ₹0.40, neither in evidence,
+  and strict mode refused it.
+- `-max-scenarios` caps the scenario budget per question; repeated tool
+  calls with identical arguments and scope are served from a per-request
+  cache and do not consume budget.
 
 Firm/desk access control is enforced in the tool layer: datasets carry
 `firm` and `desk`, `desk ask -firm/-desk` sets the allowed scope, and the
@@ -267,6 +274,8 @@ noted):
 | `close` on the seeded incident | 1.6 ms | 3.3 ms |
 | `book` as-of lookup | 3.8 ms | 6.2 ms |
 | `ask` (Qwen 7B on GPU, 3 runs) | 1.1 s | — |
+| clean book replay (4 workers) | 2.0 ms | 4.8 ms |
+| checkpoint verify (retry) | 6.3 ms | 6.9 ms |
 
 ## Architecture notes
 
