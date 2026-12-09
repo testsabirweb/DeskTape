@@ -14,6 +14,7 @@ import (
 type Manifest struct {
 	Version    string      `json:"version"`
 	Label      string      `json:"label"`
+	Source     string      `json:"source,omitempty"`
 	Seed       *int64      `json:"seed,omitempty"`
 	Offset     int         `json:"source_offset"`
 	Workers    int         `json:"workers"`
@@ -32,6 +33,7 @@ func WriteCheckpoint(dir string, ds *Dataset, workers int, parts []Partition) (s
 	m := Manifest{
 		Version:    ds.Version,
 		Label:      ds.Label,
+		Source:     ds.Source,
 		Seed:       ds.Seed,
 		Offset:     sourceOffset(ds),
 		Workers:    workers,
@@ -96,6 +98,9 @@ func LoadCheckpoint(dir string) (*Manifest, error) {
 func VerifyCheckpoint(m *Manifest, ds *Dataset, parts []Partition) error {
 	if m.Version != ds.Version {
 		return fmt.Errorf("input version %q does not match checkpoint %q", ds.Version, m.Version)
+	}
+	if m.Source != ds.Source {
+		return fmt.Errorf("input source %q does not match checkpoint source %q", ds.Source, m.Source)
 	}
 	if m.Offset != sourceOffset(ds) {
 		return fmt.Errorf("input offset %d does not match checkpoint offset %d", sourceOffset(ds), m.Offset)

@@ -348,6 +348,7 @@ func lastTime(msgs []message) time.Time {
 // Dataset is a parsed book event file.
 type Dataset struct {
 	Version    string
+	Source     string
 	Seed       *int64
 	Label      string
 	Events     []Event
@@ -367,6 +368,7 @@ func Load(path string) (*Dataset, error) {
 // File is the on-disk book event document.
 type File struct {
 	Version string      `json:"version"`
+	Source  string      `json:"source,omitempty"`
 	Seed    *int64      `json:"seed,omitempty"`
 	Label   string      `json:"label"`
 	Events  []EventJSON `json:"events"`
@@ -398,6 +400,9 @@ func Decode(r io.Reader) (*Dataset, error) {
 	}
 	if f.Label != "synthetic" && f.Label != "observed" {
 		return nil, fmt.Errorf("book events: label %q must be synthetic or observed", f.Label)
+	}
+	if f.Label == "observed" && f.Source == "" {
+		return nil, fmt.Errorf("book events: an observed book must name its source")
 	}
 	out := make([]Event, 0, len(f.Events))
 	for i, e := range f.Events {
@@ -432,5 +437,5 @@ func Decode(r io.Reader) (*Dataset, error) {
 			Size:       e.Size,
 		})
 	}
-	return &Dataset{Version: f.Version, Seed: f.Seed, Label: f.Label, Events: out, EventCount: len(out)}, nil
+	return &Dataset{Version: f.Version, Source: f.Source, Seed: f.Seed, Label: f.Label, Events: out, EventCount: len(out)}, nil
 }

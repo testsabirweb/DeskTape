@@ -26,3 +26,12 @@ if curl -sf http://127.0.0.1:11434/api/version >/dev/null; then
 else
   echo "Ollama is not running; start ~/.local/ollama/bin/ollama serve to see this step."
 fi
+
+echo; echo "== 6. Observed NSE data: NIFTY 50 book, as-of lookup and scenario"
+"$DESK" book -file testdata/fixtures/observed_nse/book.json \
+  -at 2026-12-09T06:00:00Z -venue NSE -instrument NIFTY50 -session 2026-12-09
+"$DESK" close -file testdata/fixtures/observed_nse/session.json | head -20
+"$DESK" scenario -book testdata/fixtures/observed_nse/book.json \
+  -dataset testdata/fixtures/observed_nse/session.json \
+  -venue NSE -instrument NIFTY50 -session 2026-12-09 \
+  -side BUY -qty 150 -at 2026-12-09T06:00:00Z -delays 0,100

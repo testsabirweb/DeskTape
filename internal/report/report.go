@@ -22,6 +22,7 @@ import (
 type Close struct {
 	DatasetVersion      string        `json:"dataset_version"`
 	Label               string        `json:"label"`
+	Source              string        `json:"source,omitempty"`
 	Scope               Scope         `json:"scope,omitempty"`
 	Seed                *int64        `json:"seed,omitempty"`
 	Currency            string        `json:"currency"`
@@ -163,6 +164,7 @@ func Build(ds *dataset.Dataset) (*Close, error) {
 	c := &Close{
 		DatasetVersion:      ds.Version,
 		Label:               ds.Label,
+		Source:              ds.Source,
 		Scope:               Scope{Firm: ds.Firm, Desk: ds.Desk},
 		Seed:                ds.Seed,
 		Currency:            ds.Currency,
@@ -532,6 +534,9 @@ func WriteText(w io.Writer, c *Close) error {
 		header += " (seed " + strconv.FormatInt(*c.Seed, 10) + ")"
 	}
 	fmt.Fprintf(bw, "%s · dataset %s · %s\n", header, c.DatasetVersion, c.Currency)
+	if c.Source != "" {
+		fmt.Fprintf(bw, "Source: %s\n", c.Source)
+	}
 	if len(c.Marks) > 0 {
 		var parts []string
 		for _, m := range c.Marks {

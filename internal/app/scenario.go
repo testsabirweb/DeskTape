@@ -147,15 +147,18 @@ func runScenario(args []string, stdout, stderr io.Writer) int {
 	if *asJSON {
 		enc := json.NewEncoder(stdout)
 		enc.SetIndent("", "  ")
-		if err := enc.Encode(map[string]any{"book_version": ds.Version, "book_label": ds.Label, "results": results, "summary": summary, "simulated_pnl": pnls}); err != nil {
+		if err := enc.Encode(map[string]any{"book_version": ds.Version, "book_label": ds.Label, "book_source": ds.Source, "results": results, "summary": summary, "simulated_pnl": pnls}); err != nil {
 			fmt.Fprintf(stderr, "desk scenario: %v\n", err)
 			return 1
 		}
 		return 0
 	}
 
-	fmt.Fprintf(stdout, "Execution scenario — %s · %s\n%s %s %d @ %s\n\n",
-		ds.Label, ds.Version, strings.ToUpper(*side), *instrument, *qty, arrival.UTC().Format(time.RFC3339))
+	fmt.Fprintf(stdout, "Execution scenario — %s · %s\n", ds.Label, ds.Version)
+	if ds.Source != "" {
+		fmt.Fprintf(stdout, "Source: %s\n", ds.Source)
+	}
+	fmt.Fprintf(stdout, "%s %s %d @ %s\n\n", strings.ToUpper(*side), *instrument, *qty, arrival.UTC().Format(time.RFC3339))
 	tw := tabwriter.NewWriter(stdout, 2, 4, 2, ' ', 0)
 	fmt.Fprintln(tw, "DELAY MS\tSIZE\tREQUESTED\tFILLED\tFILL VALUE\tAVG\tVS MID (x2)\tNET\tEXCLUDED")
 	for i, r := range results {

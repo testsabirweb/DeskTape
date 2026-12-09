@@ -48,8 +48,10 @@ func runTCA(args []string, stdout, stderr io.Writer) int {
 		enc := json.NewEncoder(stdout)
 		enc.SetIndent("", "  ")
 		if err := enc.Encode(map[string]any{
-			"dataset_version": ds.Version, "label": ds.Label, "currency": ds.Currency,
-			"rows": rows, "total_slippage_ticks_x2": total, "included": included, "excluded": excluded,
+			"dataset_version": ds.Version, "label": ds.Label, "source": ds.Source,
+			"book_version": book.Version, "book_label": book.Label, "book_source": book.Source,
+			"currency": ds.Currency,
+			"rows":     rows, "total_slippage_ticks_x2": total, "included": included, "excluded": excluded,
 		}); err != nil {
 			fmt.Fprintf(stderr, "desk tca: %v\n", err)
 			return 1
@@ -57,7 +59,14 @@ func runTCA(args []string, stdout, stderr io.Writer) int {
 		return 0
 	}
 
-	fmt.Fprintf(stdout, "Execution quality — %s · %s (fill timestamp used as arrival proxy)\n\n", ds.Label, ds.Version)
+	fmt.Fprintf(stdout, "Execution quality — %s · %s (fill timestamp used as arrival proxy)\n", ds.Label, ds.Version)
+	fmt.Fprintf(stdout, "Book: %s · %s\n", book.Label, book.Version)
+	for _, src := range []struct{ name, text string }{{"Fills", ds.Source}, {"Book", book.Source}} {
+		if src.text != "" {
+			fmt.Fprintf(stdout, "%s source: %s\n", src.name, src.text)
+		}
+	}
+	fmt.Fprintln(stdout)
 	tw := tabwriter.NewWriter(stdout, 2, 4, 2, ' ', 0)
 	fmt.Fprintln(tw, "EXEC\tTRADER\tSIDE\tQTY\tPRICE\tMID (x2)\tSLIP (x2)\tTOTAL (x2)\tEXCLUDED")
 	for _, r := range rows {

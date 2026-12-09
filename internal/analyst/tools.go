@@ -35,6 +35,7 @@ type Result struct {
 	Tool           string   `json:"tool"`
 	DatasetVersion string   `json:"dataset_version"`
 	Label          string   `json:"label"`
+	Source         string   `json:"source,omitempty"`
 	Seed           *int64   `json:"seed,omitempty"`
 	Units          string   `json:"units"`
 	Limitations    []string `json:"limitations,omitempty"`
@@ -159,7 +160,7 @@ func getDeskClose(args json.RawMessage, p Policy) (any, error) {
 		})
 	}
 	return Result{
-		Tool: "get_desk_close", DatasetVersion: c.DatasetVersion, Label: c.Label, Seed: c.Seed,
+		Tool: "get_desk_close", DatasetVersion: c.DatasetVersion, Label: c.Label, Source: c.Source, Seed: c.Seed,
 		Units:       "minor currency units; prices in ticks; returns in basis points",
 		Limitations: c.Warnings,
 		Data: map[string]any{
@@ -182,7 +183,7 @@ func explainDrawdown(args json.RawMessage, p Policy) (any, error) {
 	}
 	if c.Desk.Drawdown == nil {
 		return Result{
-			Tool: "explain_drawdown", DatasetVersion: c.DatasetVersion, Label: c.Label, Seed: c.Seed,
+			Tool: "explain_drawdown", DatasetVersion: c.DatasetVersion, Label: c.Label, Source: c.Source, Seed: c.Seed,
 			Units:       "minor currency units; prices in ticks",
 			Limitations: append(c.Warnings, "no drawdown could be computed: the marked equity curve had fewer than two complete points"),
 			Data:        nil,
@@ -196,7 +197,7 @@ func explainDrawdown(args json.RawMessage, p Policy) (any, error) {
 		return out
 	}
 	return Result{
-		Tool: "explain_drawdown", DatasetVersion: c.DatasetVersion, Label: c.Label, Seed: c.Seed,
+		Tool: "explain_drawdown", DatasetVersion: c.DatasetVersion, Label: c.Label, Source: c.Source, Seed: c.Seed,
 		Units:       "minor currency units; prices in ticks; contributions are changes from peak to trough",
 		Limitations: c.Warnings,
 		Data: map[string]any{
@@ -225,7 +226,7 @@ func compareExposures(args json.RawMessage, p Policy) (any, error) {
 	}
 	dd := c.Desk.Drawdown
 	return Result{
-		Tool: "compare_exposures", DatasetVersion: c.DatasetVersion, Label: c.Label, Seed: c.Seed,
+		Tool: "compare_exposures", DatasetVersion: c.DatasetVersion, Label: c.Label, Source: c.Source, Seed: c.Seed,
 		Units:       "signed notional in minor currency units at the peak and trough marks",
 		Limitations: c.Warnings,
 		Data: map[string]any{
@@ -295,7 +296,7 @@ func runExecutionScenario(args json.RawMessage) (any, error) {
 		return nil, err
 	}
 	return Result{
-		Tool: "run_execution_scenario", DatasetVersion: ds.Version, Label: ds.Label, Seed: ds.Seed,
+		Tool: "run_execution_scenario", DatasetVersion: ds.Version, Label: ds.Label, Source: ds.Source, Seed: ds.Seed,
 		Units: "prices and fill value in ticks; size multipliers are exact rationals",
 		Limitations: []string{
 			"isolated order replay: an execution-cost sensitivity estimate, not a scenario P&L ranking",

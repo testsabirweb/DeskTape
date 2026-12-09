@@ -26,6 +26,20 @@ func TestGetDeskClose(t *testing.T) {
 	}
 }
 
+func TestObservedCloseCarriesSource(t *testing.T) {
+	out := runJSON(t, "get_desk_close", `{"file":"../../testdata/fixtures/observed_nse/session.json"}`)
+	if !strings.Contains(out, `"source":"Yahoo Finance`) || !strings.Contains(out, `"label":"observed"`) {
+		t.Fatalf("observed close tool missing provenance: %s", out)
+	}
+}
+
+func TestObservedScenarioCarriesSource(t *testing.T) {
+	out := runJSON(t, "run_execution_scenario", `{"book":"../../testdata/fixtures/observed_nse/book.json","venue":"NSE","instrument":"NIFTY50","session":"2026-12-09","side":"BUY","qty":75,"at":"2026-12-09T06:00:00Z","delays_ms":[0],"sizes":[[1,1]]}`)
+	if !strings.Contains(out, `"source":"Yahoo Finance`) || !strings.Contains(out, "modelled") {
+		t.Fatalf("scenario tool missing provenance: %s", out)
+	}
+}
+
 func TestExplainDrawdown(t *testing.T) {
 	out := runJSON(t, "explain_drawdown", `{"file":"../../testdata/fixtures/incident_three_traders/dataset.json"}`)
 	for _, want := range []string{"2026-12-09T10:00:00Z", "T-CHURN", `"amount_minor":30200`} {

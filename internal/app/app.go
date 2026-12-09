@@ -197,6 +197,7 @@ type bookQuery struct {
 
 type bookFile struct {
 	Version    string             `json:"version"`
+	Source     string             `json:"source,omitempty"`
 	Label      string             `json:"label"`
 	Seed       *int64             `json:"seed,omitempty"`
 	Workers    int                `json:"workers"`
@@ -214,7 +215,7 @@ type bookQueryJSON struct {
 }
 
 func writeBookJSON(stdout, stderr io.Writer, ds *market.Dataset, parts []market.Partition, q *bookQuery, checkpointMsg, streamMsg string, workers int) int {
-	out := bookFile{Version: ds.Version, Label: ds.Label, Seed: ds.Seed, Workers: workers, Partitions: parts, Checkpoint: checkpointMsg, Stream: streamMsg}
+	out := bookFile{Version: ds.Version, Source: ds.Source, Label: ds.Label, Seed: ds.Seed, Workers: workers, Partitions: parts, Checkpoint: checkpointMsg, Stream: streamMsg}
 	if q != nil {
 		qj := &bookQueryJSON{Key: q.Key, At: q.At.Format(time.RFC3339), Found: q.Found}
 		if q.Found {
@@ -237,17 +238,20 @@ func writeBookText(stdout, stderr io.Writer, ds *market.Dataset, parts []market.
 	if ds.Seed != nil {
 		fmt.Fprintf(stdout, " (seed %d)", *ds.Seed)
 	}
+	if ds.Source != "" {
+		fmt.Fprintf(stdout, "\nSource: %s\n", ds.Source)
+	}
 	fmt.Fprintf(stdout, "\nPartitions %d\n\n", len(parts))
 
 	tw := tabwriter.NewWriter(stdout, 2, 4, 2, ' ', 0)
-	fmt.Fprintln(tw, "PARTITION\tRELIABLE\tLAST SEQ\tMESSAGES\tAPPLIED\tIGNORED\tGAPS\tBEST BID\tBEST ASK\tCHECKSUM")
+	fmt.Fprintln(tw, "PARTITION\tRELIABLE\tLAST SEQ\tMESSAGES\tSNAPSHOTS\tDELTAS\tIGNORED\tGAPS\tBEST BID\tBEST ASK\tCHECKSUM")
 	for _, p := range parts {
 		rel := "no"
 		if p.Reliable {
 			rel = "yes"
 		}
-		fmt.Fprintf(tw, "%s\t%s\t%d\t%d\t%d\t%d\t%d\t%s\t%s\t%016x\n",
-			p.Key, rel, p.LastSeq, p.Messages, p.Applied, p.Ignored, p.Gaps,
+		fmt.Fprintf(tw, "%s\t%s\t%d\t%d\t%d\t%d\t%d\t%d\t%s\t%s\t%016x\n",
+			p.Key, rel, p.LastSeq, p.Messages, p.Snapshots, p.Applied, p.Ignored, p.Gaps,
 			bestLevel(p.Book.Bids), bestLevel(p.Book.Asks), p.Checksum)
 	}
 	if err := tw.Flush(); err != nil {

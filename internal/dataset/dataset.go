@@ -35,6 +35,7 @@ type Dataset struct {
 	Version        string       `json:"version"`
 	Seed           *int64       `json:"seed,omitempty"`
 	Label          string       `json:"label"`
+	Source         string       `json:"source,omitempty"`
 	Firm           string       `json:"firm,omitempty"`
 	Desk           string       `json:"desk,omitempty"`
 	Venue          string       `json:"venue,omitempty"`
@@ -165,6 +166,9 @@ func (d *Dataset) prepare() error {
 	}
 	if d.Label != LabelSynthetic && d.Label != LabelObserved {
 		return fmt.Errorf("label %q must be %q or %q", d.Label, LabelSynthetic, LabelObserved)
+	}
+	if d.Label == LabelObserved && d.Source == "" {
+		return fmt.Errorf("an observed dataset must name its source")
 	}
 	if d.Currency == "" {
 		return fmt.Errorf("currency is required")

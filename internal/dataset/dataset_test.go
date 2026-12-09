@@ -170,3 +170,22 @@ func TestOpeningStrategyNormalized(t *testing.T) {
 		t.Fatalf("opening and fill strategies must merge: %+v", ps)
 	}
 }
+
+func TestSourceRetained(t *testing.T) {
+	d, err := Decode(strings.NewReader(`{"version":"v1","source":"NSE F&O bhavcopy","label":"observed","currency":"INR",
+  "instruments":[{"id":"F","tick_value_minor":1000,"currency":"INR"}],"fills":[]}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if d.Source != "NSE F&O bhavcopy" {
+		t.Fatalf("source = %q", d.Source)
+	}
+}
+
+func TestObservedRequiresSource(t *testing.T) {
+	_, err := Decode(strings.NewReader(`{"version":"v1","label":"observed","currency":"INR",
+  "instruments":[{"id":"F","tick_value_minor":1000,"currency":"INR"}],"fills":[]}`))
+	if err == nil || !strings.Contains(err.Error(), "source") {
+		t.Fatalf("want source error, got %v", err)
+	}
+}

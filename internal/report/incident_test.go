@@ -175,7 +175,8 @@ func TestSeededIncidentIntervalDetail(t *testing.T) {
 
 	// T-REV is flat again at the trough; the remaining long 5 is repriced
 	// from 102 to 97, so signed exposure falls by 5×5 ticks.
-	if len(dd.ExposureChange) != 1 || dd.ExposureChange[0].Underlying != "NIFTY" || dd.ExposureChange[0].NetNotionalMinor != -25000 {
+	if len(dd.ExposureChange) != 1 || dd.ExposureChange[0].Underlying != "NIFTY" || dd.ExposureChange[0].NetNotionalMinor != -25000 ||
+		dd.ExposureChange[0].GrossNotionalMinor != -25000 {
 		t.Fatalf("exposure change = %+v", dd.ExposureChange)
 	}
 

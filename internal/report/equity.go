@@ -312,7 +312,7 @@ func annotateInterval(dd *Drawdown, ds *dataset.Dataset, samples []equitySample,
 	})
 
 	// Signed exposure at the trough, then the change across the interval.
-	troughByUnderlying := map[string]int64{}
+	troughByUnderlying, troughGross := map[string]int64{}, map[string]int64{}
 	for key, qty := range trough.openQty {
 		if qty == 0 {
 			continue
@@ -321,11 +321,17 @@ func annotateInterval(dd *Drawdown, ds *dataset.Dataset, samples []equitySample,
 		if !ok {
 			continue
 		}
-		troughByUnderlying[inst[key.Instrument].Underlying] += qty * px * inst[key.Instrument].TickValueMinor
+		u, n := inst[key.Instrument].Underlying, qty*px*inst[key.Instrument].TickValueMinor
+		troughByUnderlying[u] += n
+		if n < 0 {
+			n = -n
+		}
+		troughGross[u] += n
 	}
-	peakByUnderlying := map[string]int64{}
+	peakByUnderlying, peakGross := map[string]int64{}, map[string]int64{}
 	for _, e := range dd.ExposureByUnderlying {
 		peakByUnderlying[e.Underlying] = e.NetNotionalMinor
+		peakGross[e.Underlying] = e.GrossNotionalMinor
 	}
 	seen := map[string]bool{}
 	for u := range peakByUnderlying {
@@ -336,7 +342,9 @@ func annotateInterval(dd *Drawdown, ds *dataset.Dataset, samples []equitySample,
 	}
 	for u := range seen {
 		dd.ExposureChange = append(dd.ExposureChange, ExposureSummary{
-			Underlying: u, NetNotionalMinor: troughByUnderlying[u] - peakByUnderlying[u],
+			Underlying:         u,
+			NetNotionalMinor:   troughByUnderlying[u] - peakByUnderlying[u],
+			GrossNotionalMinor: troughGross[u] - peakGross[u],
 		})
 	}
 	sort.Slice(dd.ExposureChange, func(i, j int) bool {

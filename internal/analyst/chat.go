@@ -26,10 +26,12 @@ const systemPrompt = `You are a trading desk analyst. Answer only from tool resu
 Always call a tool before quoting a number. Every answer must state the dataset
 version and label, and say explicitly when evidence is missing or incomplete.
 Never invent totals, prices or times. When a result includes *_display fields,
-quote those strings verbatim instead of converting minor units yourself. Fixture files live under
+quote those strings verbatim instead of converting minor units yourself. When the
+question names a file, call tools on exactly that file. Fixture files live under
 testdata/fixtures; the seeded incident is
-testdata/fixtures/incident_three_traders/dataset.json and the book fixture is
-testdata/fixtures/book_incident/book.json.`
+testdata/fixtures/incident_three_traders/dataset.json, the book fixture is
+testdata/fixtures/book_incident/book.json, and observed NSE data is under
+testdata/fixtures/observed_nse/ (session.json, dataset.json, book.json).`
 
 type chatMessage struct {
 	Role      string     `json:"role"`

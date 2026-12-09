@@ -20,8 +20,8 @@ automated claim validation are optional follow-ups.
 
 Runs the ₹76 close, the seeded incident with drawdown attribution, a
 four-worker book replay with a healed gap, a delay/size scenario marked at
-the close, and (when Ollama is up) the local analyst answering from the
-tools.
+the close, (when Ollama is up) the local analyst answering from the tools,
+and an observed NIFTY 50 session built from live NSE data.
 
 ## Quick start
 
@@ -82,6 +82,47 @@ JSON output for tooling:
 ```sh
 ./desk close -file testdata/fixtures/two_contract/dataset.json -json
 ```
+
+## Observed Indian market data
+
+`scripts/import_nse_observed.py` rebuilds two observed fixtures from live
+NSE sources:
+
+```sh
+python3 -I scripts/import_nse_observed.py book testdata/fixtures/observed_nse 2026-12-09
+python3 -I scripts/import_nse_observed.py marks \
+  testdata/fixtures/observed_nse/dataset.json 20240102
+```
+
+`book` fetches Yahoo Finance `^NSEI` (NIFTY 50) 1-minute bars for one NSE
+session and writes `book.json` (a five-level ladder per minute around the
+observed index level) plus `session.json` (marks at the first, highest,
+lowest and last 1-minute closes, with demo fills priced and timed at those
+marks, so they sit on the book's mid). Yahoo serves 1-minute bars for
+about 30 days, so the committed fixture is frozen; pass a saved chart
+response as a fourth argument to rebuild without fetching. `marks` fetches
+the NSE F&O bhavcopy and writes `dataset.json` with the nearest NIFTY
+future's observed open, high, low, close and lot size.
+
+```sh
+./desk book -file testdata/fixtures/observed_nse/book.json \
+  -at 2026-12-09T06:00:00Z -venue NSE -instrument NIFTY50 -session 2026-12-09
+./desk close -file testdata/fixtures/observed_nse/session.json
+./desk close -file testdata/fixtures/observed_nse/dataset.json
+./desk scenario -book testdata/fixtures/observed_nse/book.json \
+  -dataset testdata/fixtures/observed_nse/session.json \
+  -venue NSE -instrument NIFTY50 -session 2026-12-09 \
+  -side BUY -qty 150 -at 2026-12-09T06:00:00Z
+```
+
+Honesty note: NSE does not publish free order-book depth, tick trades or
+fills, and an index has no order book at all. Observed: index levels and
+their times (Yahoo), and futures open/high/low/close and lot size
+(bhavcopy). Modelled: the two-tick touch, the ladder and its depth sizes,
+the 50-unit lot on the index proxy, brokerage, all demo fills, and the
+intraday times in the bhavcopy dataset. An `observed` dataset or book must
+name its `source`, and close, book, scenario, TCA and every analyst tool
+print it, so modelled pieces are not mistaken for exchange data.
 
 ## Design decisions so far
 

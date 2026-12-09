@@ -3,32 +3,52 @@ package analyst
 import (
 	"encoding/json"
 	"regexp"
+	"strconv"
 	"strings"
 )
 
-var amountRe = regexp.MustCompile(`₹[0-9][0-9,]*\.[0-9]{2}`)
+// amountRe matches a rupee amount with optional grouping and decimals, such
+// as ₹76, ₹306,000 or ₹9,835.00.
+var amountRe = regexp.MustCompile(`₹\s?[0-9][0-9,]*(?:\.[0-9]+)?`)
 
-// UnverifiedAmounts lists formatted money amounts in the answer that do not
-// appear verbatim in any tool result. The model is told to quote display
-// strings; anything else is an unsupported claim that callers should surface.
+// paise parses a matched amount into minor units; ok is false when it has
+// more than two decimals.
+func paise(s string) (int64, bool) {
+	s = strings.TrimRight(strings.ReplaceAll(strings.TrimSpace(strings.TrimPrefix(s, "₹")), ",", ""), ".")
+	whole, frac, _ := strings.Cut(s, ".")
+	if len(frac) > 2 {
+		return 0, false
+	}
+	frac += strings.Repeat("0", 2-len(frac))
+	v, err := strconv.ParseInt(whole+frac, 10, 64)
+	return v, err == nil
+}
+
+// UnverifiedAmounts lists rupee amounts in the answer whose value does not
+// match any display amount in a tool result. Values are compared in paise,
+// so ₹76 and ₹76.00 are the same claim, while ₹306,000 is rejected when the
+// evidence only says ₹3,060.00. Sign is ignored.
 func UnverifiedAmounts(answer string, transcript []chatMessage) []string {
-	var toolText strings.Builder
+	evidence := map[int64]bool{}
 	for _, m := range transcript {
-		if m.Role == "tool" {
-			toolText.WriteString(m.Content)
-			toolText.WriteByte('\n')
+		if m.Role != "tool" {
+			continue
+		}
+		for _, amt := range amountRe.FindAllString(m.Content, -1) {
+			if v, ok := paise(amt); ok {
+				evidence[v] = true
+			}
 		}
 	}
-	haystack := toolText.String()
 	seen := map[string]bool{}
 	var out []string
 	for _, amt := range amountRe.FindAllString(answer, -1) {
+		amt = strings.TrimRight(amt, ",")
 		if seen[amt] {
 			continue
 		}
 		seen[amt] = true
-		// Accept the same magnitude with either sign.
-		if strings.Contains(haystack, amt) || strings.Contains(haystack, "-"+amt) {
+		if v, ok := paise(amt); ok && evidence[v] {
 			continue
 		}
 		out = append(out, amt)

@@ -60,6 +60,8 @@ func Stream(r io.Reader, workers, queue int) (*Dataset, []Partition, StreamStats
 		switch key {
 		case "version":
 			err = dec.Decode(&ds.Version)
+		case "source":
+			err = dec.Decode(&ds.Source)
 		case "label":
 			err = dec.Decode(&ds.Label)
 		case "seed":
@@ -136,6 +138,9 @@ func Stream(r io.Reader, workers, queue int) (*Dataset, []Partition, StreamStats
 	}
 	if ds.Version == "" || (ds.Label != "synthetic" && ds.Label != "observed") {
 		return nil, nil, stats, fmt.Errorf("book events: version and a synthetic/observed label are required")
+	}
+	if ds.Label == "observed" && ds.Source == "" {
+		return nil, nil, stats, fmt.Errorf("book events: an observed book must name its source")
 	}
 	ds.EventCount = stats.Events
 

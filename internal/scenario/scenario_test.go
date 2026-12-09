@@ -144,7 +144,7 @@ func TestSimulatedPnLMatchesFills(t *testing.T) {
 }
 
 func TestLevelFillsRejectsMismatch(t *testing.T) {
-	sc := gpusim.Scenario{Buy: true, Qty: 8, Asks: []gpusim.Level{{101, 5}, {102, 7}}}
+	sc := gpusim.Scenario{Buy: true, Qty: 8, Asks: []gpusim.Level{{PriceTicks: 101, Size: 5}, {PriceTicks: 102, Size: 7}}}
 	if _, err := LevelFills(sc, Result{FilledQty: 20, FillValueTicks: 0}); err == nil {
 		t.Fatal("want mismatch error")
 	}

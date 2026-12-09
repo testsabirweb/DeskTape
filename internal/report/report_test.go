@@ -235,3 +235,18 @@ func contains(list []string, sub string) bool {
 	}
 	return false
 }
+
+func TestCloseCarriesSource(t *testing.T) {
+	d, err := dataset.Decode(strings.NewReader(`{"version":"v1","source":"NSE F&O bhavcopy","label":"observed","currency":"INR",
+  "instruments":[{"id":"F","tick_value_minor":1000,"currency":"INR"}],"fills":[]}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	c, err := Build(d)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c.Source != "NSE F&O bhavcopy" {
+		t.Fatalf("source = %q", c.Source)
+	}
+}

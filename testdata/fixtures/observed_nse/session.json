@@ -1,0 +1,149 @@
+{
+  "version": "nse-nifty50-yahoo-1m-2026-12-09-session",
+  "label": "observed",
+  "source": "Yahoo Finance ^NSEI 1-minute bars (NSE, INR): first, highest, lowest and last 1-minute closes and their times observed; index traded as a futures-like proxy with a modelled 50-unit lot; fills synthetic at those levels; \u20b920 brokerage per fill modelled",
+  "firm": "DESK",
+  "desk": "INDEX",
+  "venue": "NSE",
+  "exec_session": "2026-12-09",
+  "currency": "INR",
+  "session_close": "2026-12-09T10:00:00Z",
+  "instruments": [
+    {
+      "id": "NIFTY50",
+      "underlying": "NIFTY50",
+      "tick_size": "0.05",
+      "tick_value_minor": 250,
+      "currency": "INR"
+    }
+  ],
+  "capital": [
+    {
+      "trader": "T-MOM",
+      "capital_minor": 1000000000
+    },
+    {
+      "trader": "T-REV",
+      "capital_minor": 1000000000
+    },
+    {
+      "trader": "T-SCLP",
+      "capital_minor": 1000000000
+    }
+  ],
+  "marks": [
+    {
+      "instrument": "NIFTY50",
+      "mark_ticks": 518466,
+      "ts": "2026-12-09T03:45:00Z"
+    },
+    {
+      "instrument": "NIFTY50",
+      "mark_ticks": 520747,
+      "ts": "2026-12-09T04:17:00Z"
+    },
+    {
+      "instrument": "NIFTY50",
+      "mark_ticks": 516856,
+      "ts": "2026-12-09T08:26:00Z"
+    },
+    {
+      "instrument": "NIFTY50",
+      "mark_ticks": 519267,
+      "ts": "2026-12-09T10:00:00Z"
+    }
+  ],
+  "fills": [
+    {
+      "source_event_id": "YAHOO-M1",
+      "execution_id": "M1",
+      "order_id": "O-M1",
+      "trader": "T-MOM",
+      "strategy": "breakout",
+      "instrument": "NIFTY50",
+      "side": "BUY",
+      "qty": 2,
+      "price_ticks": 518466,
+      "fee_minor": 2000,
+      "ts": "2026-12-09T03:45:00Z"
+    },
+    {
+      "source_event_id": "YAHOO-S1",
+      "execution_id": "S1",
+      "order_id": "O-S1",
+      "trader": "T-SCLP",
+      "strategy": "scalp",
+      "instrument": "NIFTY50",
+      "side": "BUY",
+      "qty": 1,
+      "price_ticks": 518466,
+      "fee_minor": 2000,
+      "ts": "2026-12-09T03:45:00Z"
+    },
+    {
+      "source_event_id": "YAHOO-M2",
+      "execution_id": "M2",
+      "order_id": "O-M2",
+      "trader": "T-MOM",
+      "strategy": "breakout",
+      "instrument": "NIFTY50",
+      "side": "BUY",
+      "qty": 1,
+      "price_ticks": 520747,
+      "fee_minor": 2000,
+      "ts": "2026-12-09T04:17:00Z"
+    },
+    {
+      "source_event_id": "YAHOO-R1",
+      "execution_id": "R1",
+      "order_id": "O-R1",
+      "trader": "T-REV",
+      "strategy": "meanrev",
+      "instrument": "NIFTY50",
+      "side": "SELL",
+      "qty": 1,
+      "price_ticks": 520747,
+      "fee_minor": 2000,
+      "ts": "2026-12-09T04:17:00Z"
+    },
+    {
+      "source_event_id": "YAHOO-R2",
+      "execution_id": "R2",
+      "order_id": "O-R2",
+      "trader": "T-REV",
+      "strategy": "meanrev",
+      "instrument": "NIFTY50",
+      "side": "BUY",
+      "qty": 1,
+      "price_ticks": 516856,
+      "fee_minor": 2000,
+      "ts": "2026-12-09T08:26:00Z"
+    },
+    {
+      "source_event_id": "YAHOO-M3",
+      "execution_id": "M3",
+      "order_id": "O-M3",
+      "trader": "T-MOM",
+      "strategy": "breakout",
+      "instrument": "NIFTY50",
+      "side": "SELL",
+      "qty": 3,
+      "price_ticks": 519267,
+      "fee_minor": 2000,
+      "ts": "2026-12-09T10:00:00Z"
+    },
+    {
+      "source_event_id": "YAHOO-S2",
+      "execution_id": "S2",
+      "order_id": "O-S2",
+      "trader": "T-SCLP",
+      "strategy": "scalp",
+      "instrument": "NIFTY50",
+      "side": "SELL",
+      "qty": 1,
+      "price_ticks": 519267,
+      "fee_minor": 2000,
+      "ts": "2026-12-09T10:00:00Z"
+    }
+  ]
+}

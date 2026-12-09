@@ -9,3 +9,18 @@ func TestUnverifiedAmounts(t *testing.T) {
 		t.Fatalf("missing = %v", missing)
 	}
 }
+
+func TestUnverifiedAmountsCatchesWholeRupeeAndScaling(t *testing.T) {
+	transcript := []chatMessage{{Role: "tool", Content: `{"notional":"₹3,060.00","net":"-₹9,835.00","fee":"₹20.00"}`}}
+	answer := "Notional ₹306,000 (really ₹3,060), net ₹9,835.00, fee ₹20, and ₹3 more."
+	missing := UnverifiedAmounts(answer, transcript)
+	want := map[string]bool{"₹306,000": true, "₹3": true}
+	if len(missing) != len(want) {
+		t.Fatalf("missing = %q", missing)
+	}
+	for _, m := range missing {
+		if !want[m] {
+			t.Fatalf("unexpected unverified %q in %q", m, missing)
+		}
+	}
+}

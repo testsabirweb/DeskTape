@@ -50,9 +50,9 @@ type Instrument struct {
 
 // Key identifies a position: one account (trader), strategy and instrument.
 type Key struct {
-	Trader     string
-	Strategy   string
-	Instrument string
+	Trader     string `json:"trader"`
+	Strategy   string `json:"strategy"`
+	Instrument string `json:"instrument"`
 }
 
 func (k Key) String() string { return k.Trader + "/" + k.Strategy + "/" + k.Instrument }
@@ -89,14 +89,14 @@ type Opening struct {
 // Episode is one closed flat-to-flat holding period for a position. A
 // reversal is split at zero, so each side of the reversal is its own episode.
 type Episode struct {
-	StartID       string // execution or opening lot that opened the episode
-	StartTime     time.Time
-	EndID         string // execution that flattened the position
-	EndTime       time.Time
-	RealizedMinor int64
-	FeesMinor     int64
-	MaxAbsQty     int64
-	Fills         int
+	StartID       string    `json:"start_id"` // execution or opening lot that opened the episode
+	StartTime     time.Time `json:"start_time"`
+	EndID         string    `json:"end_id"` // execution that flattened the position
+	EndTime       time.Time `json:"end_time"`
+	RealizedMinor int64     `json:"realized_minor"`
+	FeesMinor     int64     `json:"fees_minor"`
+	MaxAbsQty     int64     `json:"max_abs_qty"`
+	Fills         int       `json:"fills"`
 }
 
 // NetMinor is realized P&L less the fees charged during the episode
@@ -320,19 +320,19 @@ func (l *Ledger) Positions() []*Position {
 
 // Valuation is a position valued at the session close.
 type Valuation struct {
-	Key                   Key
-	OpenQty               int64
-	RealizedMinor         int64
-	FeesMinor             int64
-	UnrealizedMinor       int64 // at the close mark; meaningful only if Complete
-	PriorUnrealizedMinor  int64
-	UnrealizedChangeMinor int64 // UnrealizedMinor - PriorUnrealizedMinor
-	NetMinor              int64 // Realized + UnrealizedChange - Fees
-	Complete              bool
-	Issues                []string
-	ExecutionIDs          []string
-	Episodes              []Episode
-	FillCount             int
+	Key                   Key       `json:"key"`
+	OpenQty               int64     `json:"open_qty"`
+	RealizedMinor         int64     `json:"realized_minor"`
+	FeesMinor             int64     `json:"fees_minor"`
+	UnrealizedMinor       int64     `json:"unrealized_minor"` // at the close mark; meaningful only if Complete
+	PriorUnrealizedMinor  int64     `json:"prior_unrealized_minor"`
+	UnrealizedChangeMinor int64     `json:"unrealized_change_minor"` // UnrealizedMinor - PriorUnrealizedMinor
+	NetMinor              int64     `json:"net_minor"`               // Realized + UnrealizedChange - Fees
+	Complete              bool      `json:"complete"`
+	Issues                []string  `json:"issues,omitempty"`
+	ExecutionIDs          []string  `json:"execution_ids"`
+	Episodes              []Episode `json:"episodes,omitempty"`
+	FillCount             int       `json:"fill_count"`
 }
 
 // Value marks the position. A position with open lots and no close mark, or

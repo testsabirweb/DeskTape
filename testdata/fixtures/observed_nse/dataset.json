@@ -1,0 +1,150 @@
+{
+  "version": "nse-nifty-fut-bhavcopy-2024-01-02",
+  "label": "observed",
+  "source": "NSE F&O bhavcopy 2024-01-02 (NIFTY24JANFUT, lot 50): open/high/low/close prices observed; times of the high, low and fills illustrative (bhavcopy has no intraday timeline); fills synthetic at those prices; \u20b920 brokerage per fill modelled",
+  "firm": "DESK",
+  "desk": "INDEX",
+  "venue": "NSE",
+  "exec_session": "2024-01-02",
+  "currency": "INR",
+  "session_close": "2024-01-02T10:00:00Z",
+  "instruments": [
+    {
+      "id": "NIFTY-24JAN-FUT",
+      "underlying": "NIFTY",
+      "expiry": "2024-01-25",
+      "tick_size": "0.05",
+      "tick_value_minor": 250,
+      "currency": "INR"
+    }
+  ],
+  "capital": [
+    {
+      "trader": "T-MOM",
+      "capital_minor": 1000000000
+    },
+    {
+      "trader": "T-REV",
+      "capital_minor": 1000000000
+    },
+    {
+      "trader": "T-SCLP",
+      "capital_minor": 1000000000
+    }
+  ],
+  "marks": [
+    {
+      "instrument": "NIFTY-24JAN-FUT",
+      "mark_ticks": 436400,
+      "ts": "2024-01-02T03:45:00Z"
+    },
+    {
+      "instrument": "NIFTY-24JAN-FUT",
+      "mark_ticks": 437399,
+      "ts": "2024-01-02T06:15:00Z"
+    },
+    {
+      "instrument": "NIFTY-24JAN-FUT",
+      "mark_ticks": 433480,
+      "ts": "2024-01-02T07:40:00Z"
+    },
+    {
+      "instrument": "NIFTY-24JAN-FUT",
+      "mark_ticks": 435135,
+      "ts": "2024-01-02T10:00:00Z"
+    }
+  ],
+  "fills": [
+    {
+      "source_event_id": "BHAV-M1",
+      "execution_id": "M1",
+      "order_id": "O-M1",
+      "trader": "T-MOM",
+      "strategy": "breakout",
+      "instrument": "NIFTY-24JAN-FUT",
+      "side": "BUY",
+      "qty": 2,
+      "price_ticks": 436400,
+      "fee_minor": 2000,
+      "ts": "2024-01-02T03:45:00Z"
+    },
+    {
+      "source_event_id": "BHAV-S1",
+      "execution_id": "S1",
+      "order_id": "O-S1",
+      "trader": "T-SCLP",
+      "strategy": "scalp",
+      "instrument": "NIFTY-24JAN-FUT",
+      "side": "BUY",
+      "qty": 1,
+      "price_ticks": 436400,
+      "fee_minor": 2000,
+      "ts": "2024-01-02T03:45:00Z"
+    },
+    {
+      "source_event_id": "BHAV-M2",
+      "execution_id": "M2",
+      "order_id": "O-M2",
+      "trader": "T-MOM",
+      "strategy": "breakout",
+      "instrument": "NIFTY-24JAN-FUT",
+      "side": "BUY",
+      "qty": 1,
+      "price_ticks": 437399,
+      "fee_minor": 2000,
+      "ts": "2024-01-02T06:15:00Z"
+    },
+    {
+      "source_event_id": "BHAV-R1",
+      "execution_id": "R1",
+      "order_id": "O-R1",
+      "trader": "T-REV",
+      "strategy": "meanrev",
+      "instrument": "NIFTY-24JAN-FUT",
+      "side": "SELL",
+      "qty": 1,
+      "price_ticks": 437399,
+      "fee_minor": 2000,
+      "ts": "2024-01-02T06:15:00Z"
+    },
+    {
+      "source_event_id": "BHAV-R2",
+      "execution_id": "R2",
+      "order_id": "O-R2",
+      "trader": "T-REV",
+      "strategy": "meanrev",
+      "instrument": "NIFTY-24JAN-FUT",
+      "side": "BUY",
+      "qty": 1,
+      "price_ticks": 433480,
+      "fee_minor": 2000,
+      "ts": "2024-01-02T07:40:00Z"
+    },
+    {
+      "source_event_id": "BHAV-M3",
+      "execution_id": "M3",
+      "order_id": "O-M3",
+      "trader": "T-MOM",
+      "strategy": "breakout",
+      "instrument": "NIFTY-24JAN-FUT",
+      "side": "SELL",
+      "qty": 3,
+      "price_ticks": 435135,
+      "fee_minor": 2000,
+      "ts": "2024-01-02T10:00:00Z"
+    },
+    {
+      "source_event_id": "BHAV-S2",
+      "execution_id": "S2",
+      "order_id": "O-S2",
+      "trader": "T-SCLP",
+      "strategy": "scalp",
+      "instrument": "NIFTY-24JAN-FUT",
+      "side": "SELL",
+      "qty": 1,
+      "price_ticks": 435135,
+      "fee_minor": 2000,
+      "ts": "2024-01-02T10:00:00Z"
+    }
+  ]
+}
