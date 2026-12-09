@@ -188,7 +188,9 @@ CGO_ENABLED=1 go test -tags cuda ./internal/gpusim ./internal/scenario
 
 Verified on an RTX 3060 (12 GB, driver 580, CUDA 11.5): 1,000 packed
 scenarios match the CPU reference exactly, including partial fills, both
-sides, empty books and the arrival midquote benchmark.
+sides, empty books and the arrival midquote benchmark. Parity is also
+pinned for thin one-level books, one-sided books, sequence-gap exclusion,
+arrivals before the first snapshot, and equal timestamps.
 
 Batch benchmark (3 levels per side, one CPU core vs GPU including packing
 and transfers, `go test -tags cuda -bench BenchmarkScenarioBatch`):
