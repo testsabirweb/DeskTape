@@ -35,6 +35,9 @@ func runScenario(args []string, stdout, stderr io.Writer) int {
 	trader := fs.String("trader", "SIM", "trader key for simulated P&L")
 	strategy := fs.String("strategy", "SIM", "strategy key for simulated P&L")
 	fee := fs.Int64("fee", 0, "total fee for simulated P&L, minor units")
+	openingQty := fs.Int64("opening-qty", 0, "opening inventory quantity (signed)")
+	openingCost := fs.Int64("opening-cost", 0, "opening inventory cost in ticks")
+	priorMark := fs.Int64("opening-prior-mark", 0, "prior close mark for opening inventory")
 	fs.Usage = func() { fmt.Fprint(stderr, usage) }
 	if err := fs.Parse(args); err != nil {
 		return 2
@@ -126,9 +129,14 @@ func runScenario(args []string, stdout, stderr io.Writer) int {
 			fmt.Fprintln(stderr, "desk scenario: -dataset computes P&L on the CPU; ignoring -gpu")
 		}
 		currency = ds.Currency
+		key := ledger.Key{Trader: *trader, Strategy: *strategy, Instrument: *instrument}
+		var opening *ledger.Opening
+		if *openingQty != 0 {
+			opening = &ledger.Opening{LotID: "SIM-OPEN", Key: key, Qty: *openingQty,
+				CostTicks: *openingCost, PriorMarkTicks: *priorMark, HasPriorMark: true}
+		}
 		results, pnls, err = scenario.ScenarioPnL(parts, req, delayList, multList,
-			ledger.Key{Trader: *trader, Strategy: *strategy, Instrument: *instrument},
-			inst.TickValueMinor, closeMark, *fee)
+			key, inst.TickValueMinor, closeMark, *fee, opening)
 		if err != nil {
 			fmt.Fprintf(stderr, "desk scenario: %v\n", err)
 			return 1

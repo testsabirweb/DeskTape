@@ -126,7 +126,7 @@ func TestSummarizeCoverage(t *testing.T) {
 func TestSimulatedPnLMatchesFills(t *testing.T) {
 	req := Request{Key: key, Buy: true, Qty: 8, Arrival: base.Add(time.Minute)}
 	res, pnls, err := ScenarioPnL(book(t), req, []int64{0}, []Multiplier{{1, 1}},
-		ledger.Key{Trader: "T-SIM", Strategy: "s", Instrument: "FUT"}, 1000, 100, 50)
+		ledger.Key{Trader: "T-SIM", Strategy: "s", Instrument: "FUT"}, 1000, 100, 50, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -179,5 +179,19 @@ func TestQuantityScalingOverflowIsExcluded(t *testing.T) {
 	}
 	if res[0].Excluded == "" || res[0].RequestedQty != 0 {
 		t.Fatalf("overflow must exclude the scenario: %+v", res[0])
+	}
+}
+
+func TestSimulatedPnLPreservesOpeningInventory(t *testing.T) {
+	open := &ledger.Opening{LotID: "L1", Key: ledger.Key{Trader: "T-SIM", Strategy: "s", Instrument: "FUT"},
+		Qty: 1, CostTicks: 95, PriorMarkTicks: 100, HasPriorMark: true}
+	fills := []LevelFill{{PriceTicks: 101, Qty: 1}}
+	v, err := SimulatedPnLWithOpening(fills, open.Key, true, 1000, 100, 0, open)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Prior unreal +5000; at close lots 1@95,1@101 -> +5000-1000; change -1000.
+	if v.PriorUnrealizedMinor != 5000 || v.UnrealizedChangeMinor != -1000 || v.NetMinor != -1000 {
+		t.Fatalf("valuation = %+v", v)
 	}
 }

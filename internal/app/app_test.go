@@ -253,3 +253,18 @@ func TestBookStreamCheckpoint(t *testing.T) {
 		t.Fatalf("verify: exit %d %s\n%s", code, stderr, out)
 	}
 }
+
+func TestScenarioOpeningInventoryPnL(t *testing.T) {
+	out, stderr, code := run(t, "scenario", "-book", bookFixture,
+		"-venue", "NSE", "-instrument", "NIFTY-FUT", "-session", "2026-12-09",
+		"-side", "BUY", "-qty", "1", "-at", "2026-12-09T10:10:00Z",
+		"-delays", "0", "-sizes", "1",
+		"-dataset", "../../testdata/fixtures/incident_three_traders/dataset.json",
+		"-opening-qty", "1", "-opening-cost", "95", "-opening-prior-mark", "100")
+	if code != 0 {
+		t.Fatalf("exit %d: %s", code, stderr)
+	}
+	if !strings.Contains(out, "-₹50.00") {
+		t.Fatalf("opening inventory not valued:\n%s", out)
+	}
+}
