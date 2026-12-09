@@ -113,6 +113,18 @@ Scaling flattens at four workers on this machine. The current replay keeps
 a top-of-book checkpoint per message (~90 MB for this run), so the
 streaming/bounded-queue path is the next step before large files.
 
+## Execution sensitivity (CPU core)
+
+`internal/scenario` is the CPU reference for step 4: it holds order
+decisions fixed, replays each at arrival + delay (0/10/50/100 ms and
+others), scales quantity by a rational multiplier with documented
+half-away-from-zero rounding and a one-contract floor, and consumes
+displayed opposing levels at the simulated arrival. Results report filled
+quantity, integer fill value, average price and an excluded reason when no
+reliable book exists. Tests cover multi-level sweeps, bids vs asks, a book
+that moves away, rounding, partial fills and gap exclusion. Scenario P&L
+through a separate ledger, the CUDA kernel and the CLI are still to come.
+
 ## Dataset format
 
 One JSON document: `version`, `seed`, `label`, `currency`, `instruments`,
