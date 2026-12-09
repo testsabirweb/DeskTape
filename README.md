@@ -4,10 +4,13 @@ A reference trading desk analyst: ingest a session of orders, fills, marks
 and opening inventory, close the books deterministically, and (later)
 investigate drawdowns and replay execution scenarios.
 
-Status: **step 1 (close the books) is complete**; **step 2 (market replay)
-is in progress** — partitioned book reconstruction, sequence-gap handling
-and as-of lookup work; checkpointing, streaming and the large-file path are
-next. The CUDA execution simulator and the AI analyst are still to come.
+Status: **steps 1–4 and the local analyst in step 5 are implemented** —
+deterministic close, incident investigation with specified shocks, parallel
+book replay with checkpoints and streaming, CPU and CUDA execution
+scenarios with parity and benchmarks, and a local Qwen analyst with typed
+evidence tools and firm/desk access control. The remaining plan item is a
+real client pilot; per-request scenario budgets, response caching and
+automated claim validation are optional follow-ups.
 
 ## Three-minute walkthrough
 
