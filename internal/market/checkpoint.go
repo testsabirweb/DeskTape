@@ -33,7 +33,7 @@ func WriteCheckpoint(dir string, ds *Dataset, workers int, parts []Partition) (s
 		Version:    ds.Version,
 		Label:      ds.Label,
 		Seed:       ds.Seed,
-		Offset:     len(ds.Events),
+		Offset:     sourceOffset(ds),
 		Workers:    workers,
 		Partitions: parts,
 	}
@@ -67,6 +67,13 @@ func WriteCheckpoint(dir string, ds *Dataset, workers int, parts []Partition) (s
 	return final, nil
 }
 
+func sourceOffset(ds *Dataset) int {
+	if ds.EventCount > 0 {
+		return ds.EventCount
+	}
+	return len(ds.Events)
+}
+
 // LoadCheckpoint reads a manifest from dir.
 func LoadCheckpoint(dir string) (*Manifest, error) {
 	data, err := os.ReadFile(filepath.Join(dir, manifestName))
@@ -90,8 +97,8 @@ func VerifyCheckpoint(m *Manifest, ds *Dataset, parts []Partition) error {
 	if m.Version != ds.Version {
 		return fmt.Errorf("input version %q does not match checkpoint %q", ds.Version, m.Version)
 	}
-	if m.Offset != len(ds.Events) {
-		return fmt.Errorf("input offset %d does not match checkpoint offset %d", len(ds.Events), m.Offset)
+	if m.Offset != sourceOffset(ds) {
+		return fmt.Errorf("input offset %d does not match checkpoint offset %d", sourceOffset(ds), m.Offset)
 	}
 	if len(m.Partitions) != len(parts) {
 		return fmt.Errorf("checkpoint has %d partitions, replay has %d", len(m.Partitions), len(parts))

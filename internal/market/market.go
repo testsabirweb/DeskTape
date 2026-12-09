@@ -347,10 +347,11 @@ func lastTime(msgs []message) time.Time {
 
 // Dataset is a parsed book event file.
 type Dataset struct {
-	Version string
-	Seed    *int64
-	Label   string
-	Events  []Event
+	Version    string
+	Seed       *int64
+	Label      string
+	Events     []Event
+	EventCount int // source rows; set even when streaming without materialising
 }
 
 // Load reads a book event file.
@@ -431,5 +432,5 @@ func Decode(r io.Reader) (*Dataset, error) {
 			Size:       e.Size,
 		})
 	}
-	return &Dataset{Version: f.Version, Seed: f.Seed, Label: f.Label, Events: out}, nil
+	return &Dataset{Version: f.Version, Seed: f.Seed, Label: f.Label, Events: out, EventCount: len(out)}, nil
 }

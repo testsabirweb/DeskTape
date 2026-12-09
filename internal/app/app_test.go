@@ -243,3 +243,13 @@ func TestTCACLI(t *testing.T) {
 		t.Fatalf("tca output:\n%s", out)
 	}
 }
+
+func TestBookStreamCheckpoint(t *testing.T) {
+	dir := t.TempDir()
+	if out, stderr, code := run(t, "book", "-file", bookFixture, "-stream", "-checkpoint", dir); code != 0 || !strings.Contains(out, "Checkpoint written") {
+		t.Fatalf("write: exit %d %s\n%s", code, stderr, out)
+	}
+	if out, stderr, code := run(t, "book", "-file", bookFixture, "-stream", "-workers", "3", "-checkpoint", dir); code != 0 || !strings.Contains(out, "Checkpoint verified") {
+		t.Fatalf("verify: exit %d %s\n%s", code, stderr, out)
+	}
+}

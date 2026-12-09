@@ -137,6 +137,7 @@ func Stream(r io.Reader, workers, queue int) (*Dataset, []Partition, StreamStats
 	if ds.Version == "" || (ds.Label != "synthetic" && ds.Label != "observed") {
 		return nil, nil, stats, fmt.Errorf("book events: version and a synthetic/observed label are required")
 	}
+	ds.EventCount = stats.Events
 
 	out := make([]Partition, 0, len(states))
 	for _, st := range states {
