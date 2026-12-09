@@ -22,7 +22,7 @@ echo; echo "== 4. Execution sensitivity, marked at the dataset close"
 
 echo; echo "== 5. Local analyst (Qwen via Ollama)"
 if curl -sf http://127.0.0.1:11434/api/version >/dev/null; then
-  "$DESK" ask -prompt "Using testdata/fixtures/incident_three_traders/dataset.json, who ranked first after fees and what did the fourth trader contribute during the drawdown?"
+  "$DESK" ask -prompt "Using testdata/fixtures/incident_three_traders/dataset.json: who ranked first by net P&L after fees, and what was T-CHURN's contribution during the drawdown interval? Quote exact amounts."
 else
   echo "Ollama is not running; start ~/.local/ollama/bin/ollama serve to see this step."
 fi

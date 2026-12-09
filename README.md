@@ -203,7 +203,8 @@ testdata/fixtures   hand-checkable inputs and golden reports
 `desk ask` runs Qwen 2.5 7B Instruct locally through Ollama with the four
 evidence tools. Verified answers on the committed fixtures:
 
-- "Who led after fees?" → T-CHURN, **-₹12.00**, `incident-three-traders-v1`,
+- "Who led after fees, and what did T-CHURN contribute?" → T-CHURN,
+  **-₹12.00**, contribution **₹0.00**, `incident-three-traders-v1`,
   `synthetic` — correct, including exact units.
 - "Which strategies shared the same underlying?" → names breakout and
   momentum on NIFTY-FUT and rules out T-CHURN (₹0.00 contribution), with
