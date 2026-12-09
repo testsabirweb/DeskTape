@@ -317,3 +317,7 @@ later quotes.
 - Step 2 remainder: carrying positions across session boundaries.
 - Steps 3–5: full incident investigation against book data, CPU/CUDA
   execution scenarios, AI analyst with evidence tools, benchmarks.
+
+## License
+
+MIT — see [LICENSE](LICENSE).
