@@ -217,3 +217,17 @@ func TestScenarioCLI(t *testing.T) {
 		t.Fatalf("scenario output:\n%s", out)
 	}
 }
+
+func TestScenarioSimulatedPnL(t *testing.T) {
+	out, stderr, code := run(t, "scenario", "-book", bookFixture,
+		"-venue", "NSE", "-instrument", "NIFTY-FUT", "-session", "2026-12-09",
+		"-side", "BUY", "-qty", "5", "-at", "2026-12-09T10:10:00Z",
+		"-delays", "0", "-sizes", "1",
+		"-dataset", "../../testdata/fixtures/incident_three_traders/dataset.json")
+	if code != 0 {
+		t.Fatalf("exit %d: %s", code, stderr)
+	}
+	if !strings.Contains(out, "-₹160.00") {
+		t.Fatalf("missing simulated P&L:\n%s", out)
+	}
+}

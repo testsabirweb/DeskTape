@@ -133,7 +133,9 @@ that moves away, rounding, partial fills and gap exclusion. `desk scenario` repl
   -side BUY -qty 5 -at 2026-12-09T10:10:00Z -delays 0,10,50,100
 ```
 
-Scenario P&L through a separate ledger is still to come.
+Pass `-dataset` to mark the simulated fills at the dataset's closing mark and
+run them through a separate ledger; the table gains a NET column and excluded
+scenarios stay blank.
 
 ### CUDA execution engine
 

@@ -10,7 +10,10 @@ import (
 	"text/tabwriter"
 	"time"
 
+	"github.com/testsabirweb/DeskTape/internal/dataset"
+	"github.com/testsabirweb/DeskTape/internal/ledger"
 	"github.com/testsabirweb/DeskTape/internal/market"
+	"github.com/testsabirweb/DeskTape/internal/report"
 	"github.com/testsabirweb/DeskTape/internal/scenario"
 )
 
@@ -28,6 +31,10 @@ func runScenario(args []string, stdout, stderr io.Writer) int {
 	sizes := fs.String("sizes", "0.5,1,2", "comma-separated size multipliers")
 	asJSON := fs.Bool("json", false, "emit JSON")
 	gpu := fs.Bool("gpu", false, "run scenarios on CUDA")
+	datasetPath := fs.String("dataset", "", "dataset for simulated P&L (instrument close mark and tick value)")
+	trader := fs.String("trader", "SIM", "trader key for simulated P&L")
+	strategy := fs.String("strategy", "SIM", "strategy key for simulated P&L")
+	fee := fs.Int64("fee", 0, "total fee for simulated P&L, minor units")
 	fs.Usage = func() { fmt.Fprint(stderr, usage) }
 	if err := fs.Parse(args); err != nil {
 		return 2
@@ -91,18 +98,48 @@ func runScenario(args []string, stdout, stderr io.Writer) int {
 			return 1
 		}
 	}
+	var pnls []*ledger.Valuation
+	currency := ""
+	if *datasetPath != "" {
+		ds, err := dataset.Load(*datasetPath)
+		if err != nil {
+			fmt.Fprintf(stderr, "desk scenario: %v\n", err)
+			return 1
+		}
+		var inst *dataset.Instrument
+		for i := range ds.Instruments {
+			if ds.Instruments[i].ID == *instrument {
+				inst = &ds.Instruments[i]
+				break
+			}
+		}
+		if inst == nil {
+			fmt.Fprintf(stderr, "desk scenario: dataset has no instrument %q\n", *instrument)
+			return 1
+		}
+		closeMark, ok := ds.CloseMarks()[*instrument]
+		if !ok {
+			fmt.Fprintf(stderr, "desk scenario: dataset has no closing mark for %q\n", *instrument)
+			return 1
+		}
+		if *gpu {
+			fmt.Fprintln(stderr, "desk scenario: -dataset computes P&L on the CPU; ignoring -gpu")
+		}
+		currency = ds.Currency
+		results, pnls, err = scenario.ScenarioPnL(parts, req, delayList, multList,
+			ledger.Key{Trader: *trader, Strategy: *strategy, Instrument: *instrument},
+			inst.TickValueMinor, closeMark, *fee)
+		if err != nil {
+			fmt.Fprintf(stderr, "desk scenario: %v\n", err)
+			return 1
+		}
+	}
 	summary := scenario.Summarize(results)
 
 	if *asJSON {
-		out := struct {
-			Version string             `json:"book_version"`
-			Label   string             `json:"book_label"`
-			Results []scenario.Result  `json:"results"`
-			Summary []scenario.Summary `json:"summary"`
-		}{ds.Version, ds.Label, results, summary}
 		enc := json.NewEncoder(stdout)
 		enc.SetIndent("", "  ")
-		if err := enc.Encode(out); err != nil {
+		if err := enc.Encode(map[string]any{"book_version": ds.Version, "book_label": ds.Label, "results": results, "summary": summary, "simulated_pnl": pnls}); err != nil {
 			fmt.Fprintf(stderr, "desk scenario: %v\n", err)
 			return 1
 		}
@@ -112,15 +149,19 @@ func runScenario(args []string, stdout, stderr io.Writer) int {
 	fmt.Fprintf(stdout, "Execution scenario — %s · %s\n%s %s %d @ %s\n\n",
 		ds.Label, ds.Version, strings.ToUpper(*side), *instrument, *qty, arrival.UTC().Format(time.RFC3339))
 	tw := tabwriter.NewWriter(stdout, 2, 4, 2, ' ', 0)
-	fmt.Fprintln(tw, "DELAY MS\tSIZE\tREQUESTED\tFILLED\tFILL VALUE\tAVG\tVS MID (x2)\tEXCLUDED")
-	for _, r := range results {
+	fmt.Fprintln(tw, "DELAY MS\tSIZE\tREQUESTED\tFILLED\tFILL VALUE\tAVG\tVS MID (x2)\tNET\tEXCLUDED")
+	for i, r := range results {
 		excluded := r.Excluded
 		if excluded == "" {
 			excluded = "-"
 		}
-		fmt.Fprintf(tw, "%d\t%d/%d\t%d\t%d\t%d\t%.3f\t%+d\t%s\n",
+		net := "-"
+		if pnls != nil && pnls[i] != nil {
+			net = report.FormatMoney(pnls[i].NetMinor, currency)
+		}
+		fmt.Fprintf(tw, "%d\t%d/%d\t%d\t%d\t%d\t%.3f\t%+d\t%s\t%s\n",
 			r.DelayMs, r.SizeNum, r.SizeDen, r.RequestedQty, r.FilledQty,
-			r.FillValueTicks, r.AvgPriceTicks, r.DiffMidX2, excluded)
+			r.FillValueTicks, r.AvgPriceTicks, r.DiffMidX2, net, excluded)
 	}
 	if err := tw.Flush(); err != nil {
 		fmt.Fprintf(stderr, "desk scenario: %v\n", err)
