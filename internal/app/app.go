@@ -4,9 +4,11 @@ package app
 
 import (
 	"encoding/json"
+	"errors"
 	"flag"
 	"fmt"
 	"io"
+	"os"
 	"runtime"
 	"strings"
 	"text/tabwriter"
@@ -21,7 +23,7 @@ const usage = `desk — reference trading desk analytics
 
 Usage:
   desk close -file <dataset.json> [-json]
-  desk book  -file <book.json> [-workers N] [-json]
+  desk book  -file <book.json> [-workers N] [-json] [-checkpoint <dir>]
              [-at <RFC3339> -venue <v> -instrument <i> -session <s>]
 
 Commands:
@@ -33,6 +35,7 @@ Flags:
   -file        Path to the input JSON (required).
   -json        Emit JSON instead of text.
   -workers     Goroutines for independent book partitions (book only).
+  -checkpoint  Write or verify a replay checkpoint directory (book only).
   -at          As-of timestamp, RFC3339 (book only).
   -venue       Venue of the as-of book (book only).
   -instrument  Instrument of the as-of book (book only).
@@ -69,6 +72,7 @@ func runBook(args []string, stdout, stderr io.Writer) int {
 	venue := fs.String("venue", "", "as-of venue")
 	instrument := fs.String("instrument", "", "as-of instrument")
 	session := fs.String("session", "", "as-of session")
+	checkpoint := fs.String("checkpoint", "", "checkpoint directory")
 	fs.Usage = func() { fmt.Fprint(stderr, usage) }
 	if err := fs.Parse(args); err != nil {
 		return 2
@@ -109,10 +113,40 @@ func runBook(args []string, stdout, stderr io.Writer) int {
 		}
 	}
 
-	if *asJSON {
-		return writeBookJSON(stdout, stderr, ds, parts, query)
+	checkpointMsg := ""
+	if *checkpoint != "" {
+		msg, err := checkpointStatus(*checkpoint, ds, *workers, parts)
+		if err != nil {
+			fmt.Fprintf(stderr, "desk book: %v\n", err)
+			return 1
+		}
+		checkpointMsg = msg
 	}
-	return writeBookText(stdout, stderr, ds, parts, query)
+
+	if *asJSON {
+		return writeBookJSON(stdout, stderr, ds, parts, query, checkpointMsg)
+	}
+	return writeBookText(stdout, stderr, ds, parts, query, checkpointMsg)
+}
+
+// checkpointStatus verifies an existing checkpoint against a fresh replay,
+// or publishes one if the directory does not hold a manifest yet.
+func checkpointStatus(dir string, ds *market.Dataset, workers int, parts []market.Partition) (string, error) {
+	m, err := market.LoadCheckpoint(dir)
+	if err == nil {
+		if err := market.VerifyCheckpoint(m, ds, parts); err != nil {
+			return "", fmt.Errorf("checkpoint mismatch: %w", err)
+		}
+		return fmt.Sprintf("Checkpoint verified against %s (offset %d)", m.Version, m.Offset), nil
+	}
+	if !errors.Is(err, os.ErrNotExist) {
+		return "", err
+	}
+	path, err := market.WriteCheckpoint(dir, ds, workers, parts)
+	if err != nil {
+		return "", err
+	}
+	return "Checkpoint written to " + path, nil
 }
 
 type bookQuery struct {
@@ -129,6 +163,7 @@ type bookFile struct {
 	Workers    int                `json:"workers"`
 	Partitions []market.Partition `json:"partitions"`
 	AsOf       *bookQueryJSON     `json:"as_of,omitempty"`
+	Checkpoint string             `json:"checkpoint,omitempty"`
 }
 
 type bookQueryJSON struct {
@@ -138,8 +173,8 @@ type bookQueryJSON struct {
 	State *market.BookState `json:"state,omitempty"`
 }
 
-func writeBookJSON(stdout, stderr io.Writer, ds *market.Dataset, parts []market.Partition, q *bookQuery) int {
-	out := bookFile{Version: ds.Version, Label: ds.Label, Seed: ds.Seed, Workers: len(parts), Partitions: parts}
+func writeBookJSON(stdout, stderr io.Writer, ds *market.Dataset, parts []market.Partition, q *bookQuery, checkpointMsg string) int {
+	out := bookFile{Version: ds.Version, Label: ds.Label, Seed: ds.Seed, Workers: len(parts), Partitions: parts, Checkpoint: checkpointMsg}
 	if q != nil {
 		qj := &bookQueryJSON{Key: q.Key, At: q.At.Format(time.RFC3339), Found: q.Found}
 		if q.Found {
@@ -157,7 +192,7 @@ func writeBookJSON(stdout, stderr io.Writer, ds *market.Dataset, parts []market.
 	return 0
 }
 
-func writeBookText(stdout, stderr io.Writer, ds *market.Dataset, parts []market.Partition, q *bookQuery) int {
+func writeBookText(stdout, stderr io.Writer, ds *market.Dataset, parts []market.Partition, q *bookQuery, checkpointMsg string) int {
 	fmt.Fprintf(stdout, "Book replay — %s · %s", ds.Label, ds.Version)
 	if ds.Seed != nil {
 		fmt.Fprintf(stdout, " (seed %d)", *ds.Seed)
@@ -178,6 +213,10 @@ func writeBookText(stdout, stderr io.Writer, ds *market.Dataset, parts []market.
 	if err := tw.Flush(); err != nil {
 		fmt.Fprintf(stderr, "desk book: %v\n", err)
 		return 1
+	}
+
+	if checkpointMsg != "" {
+		fmt.Fprintf(stdout, "\n%s\n", checkpointMsg)
 	}
 
 	if q != nil {

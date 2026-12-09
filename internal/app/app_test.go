@@ -175,3 +175,21 @@ func TestBookJSON(t *testing.T) {
 		t.Fatalf("unexpected JSON: %+v", f)
 	}
 }
+
+func TestBookCheckpoint(t *testing.T) {
+	dir := t.TempDir()
+	out, stderr, code := run(t, "book", "-file", bookFixture, "-workers", "2", "-checkpoint", dir)
+	if code != 0 {
+		t.Fatalf("exit %d: %s", code, stderr)
+	}
+	if !strings.Contains(out, "Checkpoint written") {
+		t.Fatalf("missing write notice:\n%s", out)
+	}
+	out, stderr, code = run(t, "book", "-file", bookFixture, "-workers", "4", "-checkpoint", dir)
+	if code != 0 {
+		t.Fatalf("exit %d: %s", code, stderr)
+	}
+	if !strings.Contains(out, "Checkpoint verified") {
+		t.Fatalf("missing verify notice:\n%s", out)
+	}
+}

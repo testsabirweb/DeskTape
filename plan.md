@@ -42,7 +42,7 @@ Persist source events before transforming them. Use UTC internally and the venue
 ### 2. Reconstruct the market in parallel
 
 - [ ] Partition book events by venue, instrument and session. Use bounded Go worker pools across independent partitions and apply events in sequence within each book. Restore opening snapshots and carry prior positions across session boundaries.
-- [ ] Checkpoint source offsets, snapshot sequence and input version. Publish complete partitions atomically. Retry an interrupted job and compare output checksums against an uninterrupted run.
+- [x] Checkpoint source offsets, snapshot sequence and input version. Publish complete partitions atomically. Retry an interrupted job and compare output checksums against an uninterrupted run.
 - [ ] Mark a book unreliable after a sequence gap until a valid snapshot restores it. For large files, stream batches with bounded queues and record peak memory.
 - [x] Build an as-of lookup for the latest valid book at or before a requested timestamp. Test that a later quote can never leak into an earlier lookup.
 

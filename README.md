@@ -83,13 +83,16 @@ unreliable or a quote timestamped after the requested time:
 
 ```sh
 ./desk book -file testdata/fixtures/book_incident/book.json -workers 4
+./desk book -file testdata/fixtures/book_incident/book.json -checkpoint /tmp/desk-cp
+./desk book -file testdata/fixtures/book_incident/book.json -checkpoint /tmp/desk-cp
 ./desk book -file testdata/fixtures/book_incident/book.json \
   -at 2026-12-09T10:15:20Z -venue NSE -instrument NIFTY-FUT -session 2026-12-09
 ```
 
 The fixture seeds a gap between sequences 5 and 7 that the 10:15 snapshot
 heals. Running with one worker and with four produces identical checksums,
-which the tests assert.
+which the tests assert. `-checkpoint` writes a manifest atomically on the
+first run and verifies version, offset, sequence and checksums on a retry.
 
 ## Dataset format
 
@@ -124,8 +127,7 @@ later quotes.
 
 ## Not yet done
 
-- Step 2 remainder: checkpointing with atomic publish and retry
-  verification, streaming batches with bounded queues and peak-memory
+- Step 2 remainder: streaming batches with bounded queues and peak-memory
   measurement, carrying positions across session boundaries.
 - Steps 3–5: full incident investigation against book data, CPU/CUDA
   execution scenarios, AI analyst with evidence tools, benchmarks.
