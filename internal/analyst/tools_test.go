@@ -1,0 +1,43 @@
+package analyst
+
+import (
+	"encoding/json"
+	"strings"
+	"testing"
+)
+
+func runJSON(t *testing.T, name, args string) string {
+	t.Helper()
+	res, err := Run(name, json.RawMessage(args))
+	if err != nil {
+		t.Fatal(err)
+	}
+	b, err := json.Marshal(res)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(b)
+}
+
+func TestGetDeskClose(t *testing.T) {
+	out := runJSON(t, "get_desk_close", `{"file":"../../testdata/fixtures/two_contract/dataset.json"}`)
+	if !strings.Contains(out, `"net_minor":7600`) || !strings.Contains(out, `"reconciled":true`) {
+		t.Fatalf("close tool: %s", out)
+	}
+}
+
+func TestExplainDrawdown(t *testing.T) {
+	out := runJSON(t, "explain_drawdown", `{"file":"../../testdata/fixtures/incident_three_traders/dataset.json"}`)
+	for _, want := range []string{"2026-12-09T10:00:00Z", "T-CHURN", `"amount_minor":30200`} {
+		if !strings.Contains(out, want) {
+			t.Fatalf("drawdown tool missing %q: %s", want, out)
+		}
+	}
+}
+
+func TestRunExecutionScenario(t *testing.T) {
+	out := runJSON(t, "run_execution_scenario", `{"book":"../../testdata/fixtures/book_incident/book.json","venue":"NSE","instrument":"NIFTY-FUT","session":"2026-12-09","side":"BUY","qty":5,"at":"2026-12-09T10:10:00Z","delays_ms":[0],"sizes":[[1,1]]}`)
+	if !strings.Contains(out, `"fill_value_ticks":506`) {
+		t.Fatalf("scenario tool: %s", out)
+	}
+}
