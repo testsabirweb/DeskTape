@@ -418,32 +418,27 @@ func returnBps(net, capital int64) (int64, bool) {
 }
 
 // ratioBps returns num/den in basis points, rounded half away from zero.
+// It refuses inputs whose scaled product would overflow int64.
 func ratioBps(num, den int64) (int64, bool) {
-	if den == 0 {
+	if den <= 0 || num == math.MinInt64 {
 		return 0, false
 	}
-	if num == 0 {
-		return 0, true
+	neg := num < 0
+	if neg {
+		num = -num
 	}
-	if num == math.MinInt64 || den == math.MinInt64 {
+	if num > math.MaxInt64/10000 {
 		return 0, false
 	}
-	if num > math.MaxInt64/10000 || num < math.MinInt64/10000 {
-		return 0, false // the basis-point product would overflow
-	}
-	if num > 0 {
-		q, r := (num*10000)/den, (num*10000)%den
-		if r*2 >= den {
-			q++
-		}
-		return q, true
-	}
-	num = -num
-	q, r := (num*10000)/den, (num*10000)%den
-	if r*2 >= den {
+	scaled := num * 10000
+	q, r := scaled/den, scaled%den
+	if r >= den-r {
 		q++
 	}
-	return -q, true
+	if neg {
+		q = -q
+	}
+	return q, true
 }
 
 func formatTime(t time.Time) string {

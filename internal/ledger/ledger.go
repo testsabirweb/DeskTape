@@ -177,7 +177,7 @@ func (l *Ledger) Open(o Opening) error {
 	if p.episode == nil {
 		p.episode = &Episode{StartID: o.LotID}
 	}
-	if a := abs(o.Qty); a > p.episode.MaxAbsQty {
+	if a := abs(p.OpenQty()); a > p.episode.MaxAbsQty {
 		p.episode.MaxAbsQty = a
 	}
 	if !o.HasPriorMark {

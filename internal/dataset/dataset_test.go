@@ -146,3 +146,27 @@ func TestOpeningWithoutPriorMarkIsIncomplete(t *testing.T) {
 		t.Fatal("opening inventory without prior mark must be incomplete")
 	}
 }
+
+func TestDuplicateWithDifferentCorrectionRejected(t *testing.T) {
+	ts := "2026-12-09T09:00:00Z"
+	plain := fill("A", "BUY", 1, 100, 0, ts, "")
+	correcting := fill("A", "BUY", 1, 100, 0, ts, `,"corrects":"B"`)
+	b := fill("B", "SELL", 1, 100, 0, "2026-12-09T09:01:00Z", "")
+	err := decodeErr(t, `"fills":[`+plain+`,`+correcting+`,`+b+`]`)
+	if !strings.Contains(err.Error(), "different content") {
+		t.Fatalf("unexpected error: %v", err)
+	}
+}
+
+func TestOpeningStrategyNormalized(t *testing.T) {
+	d := decode(t, `"opening":[{"lot_id":"L1","trader":"T1","strategy":"  s  ","instrument":"FUT","qty":1,"cost_ticks":100,"prior_mark_ticks":100}],"fills":[`+
+		fill("X1", "SELL", 1, 100, 0, "2026-12-09T09:00:00Z", "")+`]`)
+	l, _, err := d.Ledger()
+	if err != nil {
+		t.Fatal(err)
+	}
+	ps := l.Positions()
+	if len(ps) != 1 || ps[0].Key.Strategy != "s" {
+		t.Fatalf("opening and fill strategies must merge: %+v", ps)
+	}
+}

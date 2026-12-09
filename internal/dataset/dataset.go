@@ -218,6 +218,14 @@ func (d *Dataset) prepare() error {
 		seenLot[o.LotID] = true
 	}
 
+	for i := range d.Opening {
+		if strings.TrimSpace(d.Opening[i].Strategy) == "" {
+			d.Opening[i].Strategy = UnknownStrategy
+		} else {
+			d.Opening[i].Strategy = strings.TrimSpace(d.Opening[i].Strategy)
+		}
+	}
+
 	for i := range d.Fills {
 		f := &d.Fills[i]
 		where := fmt.Sprintf("fills[%d]", i)
@@ -330,7 +338,6 @@ func (d *Dataset) dedupeAndCorrect() error {
 }
 
 func sameFill(a, b Fill) bool {
-	a.Corrects, b.Corrects = "", ""
 	a.ts, b.ts = time.Time{}, time.Time{}
 	return a == b
 }
