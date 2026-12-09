@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/testsabirweb/DeskTape/internal/dataset"
+	"github.com/testsabirweb/DeskTape/internal/ledger"
 )
 
 // EquityPoint is the desk's daily net P&L marked at one event time.
@@ -32,6 +33,52 @@ type Drawdown struct {
 	ByTrader     []Contribution `json:"by_trader"`
 	ByStrategy   []Contribution `json:"by_strategy"`
 	ByInstrument []Contribution `json:"by_instrument"`
+
+	MarketMoves          []MarketMove      `json:"market_moves,omitempty"`
+	Exposure             []ExposureRow     `json:"exposure_at_peak,omitempty"`
+	ExposureByUnderlying []ExposureSummary `json:"exposure_by_underlying,omitempty"`
+	IntervalFills        []IntervalFill    `json:"fills_in_interval,omitempty"`
+	IntervalFeesMinor    int64             `json:"interval_fees_minor"`
+}
+
+// MarketMove is the move of one instrument's mark across the interval.
+type MarketMove struct {
+	Instrument  string `json:"instrument"`
+	Underlying  string `json:"underlying"`
+	PeakTicks   int64  `json:"peak_ticks"`
+	TroughTicks int64  `json:"trough_ticks"`
+	ChangeTicks int64  `json:"change_ticks"`
+}
+
+// ExposureRow is one position held at the peak, valued at the peak mark.
+type ExposureRow struct {
+	Trader        string `json:"trader"`
+	Strategy      string `json:"strategy"`
+	Instrument    string `json:"instrument"`
+	Underlying    string `json:"underlying"`
+	OpenQty       int64  `json:"open_qty"`
+	MarkTicks     int64  `json:"mark_ticks,omitempty"`
+	NotionalMinor int64  `json:"notional_minor"`
+	Priced        bool   `json:"priced"`
+}
+
+// ExposureSummary is signed and gross notional by underlying at the peak.
+type ExposureSummary struct {
+	Underlying         string `json:"underlying"`
+	NetNotionalMinor   int64  `json:"net_notional_minor"`
+	GrossNotionalMinor int64  `json:"gross_notional_minor"`
+}
+
+// IntervalFill is a fill inside the drawdown interval.
+type IntervalFill struct {
+	Time       string `json:"time"`
+	Trader     string `json:"trader"`
+	Strategy   string `json:"strategy"`
+	Instrument string `json:"instrument"`
+	Side       string `json:"side"`
+	Qty        int64  `json:"qty"`
+	PriceTicks int64  `json:"price_ticks"`
+	FeeMinor   int64  `json:"fee_minor"`
 }
 
 type equitySample struct {
@@ -41,6 +88,8 @@ type equitySample struct {
 	byTrader     map[string]int64
 	byStrategy   map[string]int64
 	byInstrument map[string]int64
+	openQty      map[ledger.Key]int64
+	marks        map[string]int64
 }
 
 // buildEquity replays the session and values the desk at every fill and
@@ -98,8 +147,11 @@ func buildEquity(ds *dataset.Dataset) ([]equitySample, error) {
 			byTrader:     map[string]int64{},
 			byStrategy:   map[string]int64{},
 			byInstrument: map[string]int64{},
+			openQty:      map[ledger.Key]int64{},
+			marks:        marks,
 		}
 		for _, pos := range l.Positions() {
+			s.openQty[pos.Key] = pos.OpenQty()
 			mark, hasMark := marks[pos.Key.Instrument]
 			v := pos.Value(mark, hasMark)
 			if !v.Complete {
@@ -118,13 +170,13 @@ func buildEquity(ds *dataset.Dataset) ([]equitySample, error) {
 
 // computeDrawdown returns the equity curve and the largest peak-to-trough
 // move between two complete samples.
-func computeDrawdown(samples []equitySample) ([]EquityPoint, *Drawdown) {
+func computeDrawdown(samples []equitySample) ([]EquityPoint, *Drawdown, int, int) {
 	curve := make([]EquityPoint, len(samples))
 	for i, s := range samples {
 		curve[i] = EquityPoint{Time: formatTime(s.t), NetMinor: s.net, Complete: s.complete}
 	}
 	if len(samples) < 2 {
-		return curve, nil
+		return curve, nil, -1, -1
 	}
 
 	peak := -1
@@ -146,7 +198,7 @@ func computeDrawdown(samples []equitySample) ([]EquityPoint, *Drawdown) {
 		}
 	}
 	if peakIdx < 0 || best <= 0 {
-		return curve, nil
+		return curve, nil, -1, -1
 	}
 
 	dd := &Drawdown{
@@ -166,7 +218,87 @@ func computeDrawdown(samples []equitySample) ([]EquityPoint, *Drawdown) {
 			break
 		}
 	}
-	return curve, dd
+	return curve, dd, peakIdx, troughIdx
+}
+
+// annotateInterval adds the positions held at the peak, the market move
+// and the fills inside the interval.
+func annotateInterval(dd *Drawdown, ds *dataset.Dataset, samples []equitySample, peakIdx, troughIdx int) {
+	peak, trough := samples[peakIdx], samples[troughIdx]
+	inst := make(map[string]dataset.Instrument, len(ds.Instruments))
+	for _, in := range ds.Instruments {
+		inst[in.ID] = in
+	}
+
+	for id, px := range peak.marks {
+		tp, ok := trough.marks[id]
+		if !ok {
+			continue
+		}
+		dd.MarketMoves = append(dd.MarketMoves, MarketMove{
+			Instrument: id, Underlying: inst[id].Underlying,
+			PeakTicks: px, TroughTicks: tp, ChangeTicks: tp - px,
+		})
+	}
+	sort.Slice(dd.MarketMoves, func(i, j int) bool { return dd.MarketMoves[i].Instrument < dd.MarketMoves[j].Instrument })
+
+	byUnderlying := map[string]*ExposureSummary{}
+	for key, qty := range peak.openQty {
+		if qty == 0 {
+			continue
+		}
+		row := ExposureRow{
+			Trader: key.Trader, Strategy: key.Strategy, Instrument: key.Instrument,
+			Underlying: inst[key.Instrument].Underlying, OpenQty: qty,
+		}
+		if px, ok := peak.marks[key.Instrument]; ok {
+			row.MarkTicks = px
+			row.NotionalMinor = qty * px * inst[key.Instrument].TickValueMinor
+			row.Priced = true
+		}
+		dd.Exposure = append(dd.Exposure, row)
+		if !row.Priced {
+			continue
+		}
+		sum := byUnderlying[row.Underlying]
+		if sum == nil {
+			sum = &ExposureSummary{Underlying: row.Underlying}
+			byUnderlying[row.Underlying] = sum
+		}
+		sum.NetNotionalMinor += row.NotionalMinor
+		if row.NotionalMinor < 0 {
+			sum.GrossNotionalMinor -= row.NotionalMinor
+		} else {
+			sum.GrossNotionalMinor += row.NotionalMinor
+		}
+	}
+	sort.Slice(dd.Exposure, func(i, j int) bool {
+		a, b := dd.Exposure[i], dd.Exposure[j]
+		if a.Trader != b.Trader {
+			return a.Trader < b.Trader
+		}
+		if a.Strategy != b.Strategy {
+			return a.Strategy < b.Strategy
+		}
+		return a.Instrument < b.Instrument
+	})
+	for _, sum := range byUnderlying {
+		dd.ExposureByUnderlying = append(dd.ExposureByUnderlying, *sum)
+	}
+	sort.Slice(dd.ExposureByUnderlying, func(i, j int) bool {
+		return dd.ExposureByUnderlying[i].Underlying < dd.ExposureByUnderlying[j].Underlying
+	})
+
+	for _, f := range ds.Fills {
+		if f.Time().After(peak.t) && !f.Time().After(trough.t) {
+			dd.IntervalFeesMinor += f.FeeMinor
+			dd.IntervalFills = append(dd.IntervalFills, IntervalFill{
+				Time: formatTime(f.Time()), Trader: f.Trader, Strategy: f.Strategy,
+				Instrument: f.Instrument, Side: f.Side, Qty: f.Qty,
+				PriceTicks: f.PriceTicks, FeeMinor: f.FeeMinor,
+			})
+		}
+	}
 }
 
 // diff ranks the change in each group from peak to trough, largest loss

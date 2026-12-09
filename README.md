@@ -32,8 +32,10 @@ earlier and was flat through the interval:
 
 It reports the drawdown interval (10:00 → 10:12), the ₹302 drawdown, and
 contributors by trader, strategy and instrument; T-CHURN shows ₹0 of change
-and can be ruled out. This is a synthetic case: the report is labelled
-`synthetic` and seeded.
+and can be ruled out. The interval view also shows the market move
+(102→97 ticks), the signed and gross exposure by underlying at the peak,
+and the fills and fees inside the interval. This is a synthetic case: the
+report is labelled `synthetic` and seeded.
 
 JSON output for tooling:
 

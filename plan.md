@@ -50,7 +50,7 @@ Persist source events before transforming them. Use UTC internally and the venue
 
 ### 3. Investigate incidents and shared exposure
 
-- [ ] Build a marked desk-equity timeline. Let a manager select a peak-to-trough interval and rank the traders, strategies and instruments contributing to its change.
+- [x] Build a marked desk-equity timeline. Let a manager select a peak-to-trough interval and rank the traders, strategies and instruments contributing to its change.
 - [ ] Show the positions each trader already held at the start, fills during the interval, market movement, fees, and changes in signed exposure by underlying. For linear futures, compute signed notional using contract quantity, price and multiplier. Display gross and net figures so offsetting trades remain visible.
 - [ ] Compare fill prices with a documented benchmark such as the valid midquote at order arrival. Keep slippage analysis separate from the reconciled P&L bridge to avoid double-counting. Mark intervals with incomplete book coverage.
 - [ ] Extend the seeded fixture across correlated instruments. Test whether apparently independent strategies lose together in historical or specified price shocks. Display the shock assumptions and exposures in effect at the time.

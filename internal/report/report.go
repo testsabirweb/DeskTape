@@ -345,7 +345,11 @@ func Build(ds *dataset.Dataset) (*Close, error) {
 	if err != nil {
 		return nil, err
 	}
-	c.Equity, c.Desk.Drawdown = computeDrawdown(samples)
+	var peakIdx, troughIdx int
+	c.Equity, c.Desk.Drawdown, peakIdx, troughIdx = computeDrawdown(samples)
+	if c.Desk.Drawdown != nil {
+		annotateInterval(c.Desk.Drawdown, ds, samples, peakIdx, troughIdx)
+	}
 
 	if ds.UnknownStrategyFills > 0 {
 		c.Warnings = append(c.Warnings, fmt.Sprintf("%d fill(s) carry no strategy tag and are grouped as %s", ds.UnknownStrategyFills, dataset.UnknownStrategy))
@@ -587,6 +591,28 @@ func WriteText(w io.Writer, c *Close) error {
 		fmt.Fprintf(bw, "  traders:      %s\n", contributions(dd.ByTrader, c.Currency))
 		fmt.Fprintf(bw, "  strategies:   %s\n", contributions(dd.ByStrategy, c.Currency))
 		fmt.Fprintf(bw, "  instruments:  %s\n", contributions(dd.ByInstrument, c.Currency))
+		if len(dd.MarketMoves) > 0 {
+			var parts []string
+			for _, m := range dd.MarketMoves {
+				parts = append(parts, fmt.Sprintf("%s %d→%d (%+d ticks)", m.Instrument, m.PeakTicks, m.TroughTicks, m.ChangeTicks))
+			}
+			fmt.Fprintf(bw, "  market:       %s\n", strings.Join(parts, "; "))
+		}
+		if len(dd.ExposureByUnderlying) > 0 {
+			var parts []string
+			for _, e := range dd.ExposureByUnderlying {
+				parts = append(parts, fmt.Sprintf("%s net %s / gross %s", e.Underlying,
+					FormatMoney(e.NetNotionalMinor, c.Currency), FormatMoney(e.GrossNotionalMinor, c.Currency)))
+			}
+			fmt.Fprintf(bw, "  exposure at peak: %s\n", strings.Join(parts, "; "))
+		}
+		if len(dd.IntervalFills) > 0 {
+			var parts []string
+			for _, f := range dd.IntervalFills {
+				parts = append(parts, fmt.Sprintf("%s %s %d @%d", f.Trader, strings.ToLower(f.Side), f.Qty, f.PriceTicks))
+			}
+			fmt.Fprintf(bw, "  fills in interval: %s (fees %s)\n", strings.Join(parts, ", "), FormatMoney(dd.IntervalFeesMinor, c.Currency))
+		}
 	}
 	if c.Desk.LargestEpisode != nil {
 		e := c.Desk.LargestEpisode

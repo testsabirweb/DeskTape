@@ -138,3 +138,48 @@ func TestSeededIncidentEquityCurve(t *testing.T) {
 		}
 	}
 }
+
+func TestSeededIncidentIntervalDetail(t *testing.T) {
+	c := buildIncident(t)
+	dd := c.Desk.Drawdown
+
+	if len(dd.MarketMoves) != 1 {
+		t.Fatalf("market moves = %+v", dd.MarketMoves)
+	}
+	mv := dd.MarketMoves[0]
+	if mv.Instrument != "NIFTY-FUT" || mv.PeakTicks != 102 || mv.TroughTicks != 97 || mv.ChangeTicks != -5 {
+		t.Fatalf("market move = %+v", mv)
+	}
+
+	// At the peak: T-MOM long 2 and T-BRK long 3, both on 102 ticks.
+	if len(dd.Exposure) != 2 {
+		t.Fatalf("exposure rows = %+v", dd.Exposure)
+	}
+	if dd.Exposure[0].Trader != "T-BRK" || dd.Exposure[0].NotionalMinor != 3*102*1000 {
+		t.Fatalf("T-BRK exposure = %+v", dd.Exposure[0])
+	}
+	if dd.Exposure[1].Trader != "T-MOM" || dd.Exposure[1].NotionalMinor != 2*102*1000 {
+		t.Fatalf("T-MOM exposure = %+v", dd.Exposure[1])
+	}
+	if len(dd.ExposureByUnderlying) != 1 {
+		t.Fatalf("underlying exposure = %+v", dd.ExposureByUnderlying)
+	}
+	u := dd.ExposureByUnderlying[0]
+	if u.Underlying != "NIFTY" || u.NetNotionalMinor != 5*102*1000 || u.GrossNotionalMinor != u.NetNotionalMinor {
+		t.Fatalf("NIFTY exposure = %+v", u)
+	}
+
+	// T-REV enters and exits inside the interval; nobody else trades.
+	if len(dd.IntervalFills) != 2 {
+		t.Fatalf("interval fills = %+v", dd.IntervalFills)
+	}
+	if f := dd.IntervalFills[0]; f.Trader != "T-REV" || f.Side != "BUY" || f.PriceTicks != 102 {
+		t.Fatalf("first interval fill = %+v", f)
+	}
+	if f := dd.IntervalFills[1]; f.Trader != "T-REV" || f.Side != "SELL" || f.PriceTicks != 97 {
+		t.Fatalf("second interval fill = %+v", f)
+	}
+	if dd.IntervalFeesMinor != 200 {
+		t.Fatalf("interval fees = %d", dd.IntervalFeesMinor)
+	}
+}
