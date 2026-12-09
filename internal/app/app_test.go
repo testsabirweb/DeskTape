@@ -203,3 +203,17 @@ func TestBookStream(t *testing.T) {
 		t.Fatalf("stream output:\n%s", out)
 	}
 }
+
+func TestScenarioCLI(t *testing.T) {
+	out, stderr, code := run(t, "scenario", "-book", bookFixture,
+		"-venue", "NSE", "-instrument", "NIFTY-FUT", "-session", "2026-12-09",
+		"-side", "BUY", "-qty", "5", "-at", "2026-12-09T10:10:00Z",
+		"-delays", "0", "-sizes", "1")
+	if code != 0 {
+		t.Fatalf("exit %d: %s", code, stderr)
+	}
+	// 4 displayed @101 plus 1 @102 at 10:06.
+	if !strings.Contains(out, "506") || !strings.Contains(out, "Coverage by scenario") {
+		t.Fatalf("scenario output:\n%s", out)
+	}
+}

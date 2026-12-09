@@ -25,11 +25,15 @@ Usage:
   desk close -file <dataset.json> [-json]
   desk book  -file <book.json> [-workers N] [-json] [-checkpoint <dir>] [-stream]
              [-at <RFC3339> -venue <v> -instrument <i> -session <s>]
+  desk scenario -book <book.json> -venue <v> -instrument <i> -session <s>
+             -side BUY|SELL -qty N -at <RFC3339> [-delays 0,10,50,100]
+             [-sizes 0.5,1,2] [-json]
 
 Commands:
   close   Build the closing report from a session dataset.
   book    Replay partitioned order-book events and optionally answer an
           as-of lookup.
+  scenario Replay one order decision across delays and size multipliers.
 
 Flags:
   -file        Path to the input JSON (required).
@@ -57,6 +61,8 @@ func Run(args []string, stdout, stderr io.Writer) int {
 		return runClose(args[1:], stdout, stderr)
 	case "book":
 		return runBook(args[1:], stdout, stderr)
+	case "scenario":
+		return runScenario(args[1:], stdout, stderr)
 	default:
 		fmt.Fprintf(stderr, "desk: unknown command %q\n\n%s", args[0], usage)
 		return 2

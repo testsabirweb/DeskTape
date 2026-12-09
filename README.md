@@ -125,8 +125,15 @@ half-away-from-zero rounding and a one-contract floor, and consumes
 displayed opposing levels at the simulated arrival. Results report filled
 quantity, integer fill value, average price and an excluded reason when no
 reliable book exists. Tests cover multi-level sweeps, bids vs asks, a book
-that moves away, rounding, partial fills and gap exclusion. Scenario P&L
-through a separate ledger, the CUDA kernel and the CLI are still to come.
+that moves away, rounding, partial fills and gap exclusion. `desk scenario` replays one order with the same options:
+
+```sh
+./desk scenario -book testdata/fixtures/book_incident/book.json \
+  -venue NSE -instrument NIFTY-FUT -session 2026-12-09 \
+  -side BUY -qty 5 -at 2026-12-09T10:10:00Z -delays 0,10,50,100
+```
+
+Scenario P&L through a separate ledger and the CUDA kernel are still to come.
 
 ## Dataset format
 
