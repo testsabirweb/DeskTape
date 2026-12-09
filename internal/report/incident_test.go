@@ -173,6 +173,12 @@ func TestSeededIncidentIntervalDetail(t *testing.T) {
 		t.Fatalf("NIFTY exposure = %+v", u)
 	}
 
+	// T-REV is flat again at the trough; the remaining long 5 is repriced
+	// from 102 to 97, so signed exposure falls by 5×5 ticks.
+	if len(dd.ExposureChange) != 1 || dd.ExposureChange[0].Underlying != "NIFTY" || dd.ExposureChange[0].NetNotionalMinor != -25000 {
+		t.Fatalf("exposure change = %+v", dd.ExposureChange)
+	}
+
 	// T-REV enters and exits inside the interval; nobody else trades.
 	if len(dd.IntervalFills) != 2 {
 		t.Fatalf("interval fills = %+v", dd.IntervalFills)

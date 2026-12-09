@@ -37,6 +37,7 @@ type Drawdown struct {
 	MarketMoves          []MarketMove      `json:"market_moves,omitempty"`
 	Exposure             []ExposureRow     `json:"exposure_at_peak,omitempty"`
 	ExposureByUnderlying []ExposureSummary `json:"exposure_by_underlying,omitempty"`
+	ExposureChange       []ExposureSummary `json:"exposure_change_by_underlying,omitempty"`
 	IntervalFills        []IntervalFill    `json:"fills_in_interval,omitempty"`
 	IntervalFeesMinor    int64             `json:"interval_fees_minor"`
 }
@@ -295,6 +296,38 @@ func annotateInterval(dd *Drawdown, ds *dataset.Dataset, samples []equitySample,
 	}
 	sort.Slice(dd.ExposureByUnderlying, func(i, j int) bool {
 		return dd.ExposureByUnderlying[i].Underlying < dd.ExposureByUnderlying[j].Underlying
+	})
+
+	// Signed exposure at the trough, then the change across the interval.
+	troughByUnderlying := map[string]int64{}
+	for key, qty := range trough.openQty {
+		if qty == 0 {
+			continue
+		}
+		px, ok := trough.marks[key.Instrument]
+		if !ok {
+			continue
+		}
+		troughByUnderlying[inst[key.Instrument].Underlying] += qty * px * inst[key.Instrument].TickValueMinor
+	}
+	peakByUnderlying := map[string]int64{}
+	for _, e := range dd.ExposureByUnderlying {
+		peakByUnderlying[e.Underlying] = e.NetNotionalMinor
+	}
+	seen := map[string]bool{}
+	for u := range peakByUnderlying {
+		seen[u] = true
+	}
+	for u := range troughByUnderlying {
+		seen[u] = true
+	}
+	for u := range seen {
+		dd.ExposureChange = append(dd.ExposureChange, ExposureSummary{
+			Underlying: u, NetNotionalMinor: troughByUnderlying[u] - peakByUnderlying[u],
+		})
+	}
+	sort.Slice(dd.ExposureChange, func(i, j int) bool {
+		return dd.ExposureChange[i].Underlying < dd.ExposureChange[j].Underlying
 	})
 
 	for _, f := range ds.Fills {
