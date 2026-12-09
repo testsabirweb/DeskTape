@@ -185,6 +185,22 @@ internal/report     closing report (JSON + text), money formatting
 testdata/fixtures   hand-checkable inputs and golden reports
 ```
 
+## Local analyst evaluation
+
+`desk ask` runs Qwen 2.5 7B Instruct locally through Ollama with the four
+evidence tools. Verified answers on the committed fixtures:
+
+- "Who led after fees?" → T-CHURN, **-₹12.00**, `incident-three-traders-v1`,
+  `synthetic` — correct, including exact units.
+- "Which strategies shared the same underlying?" → names breakout and
+  momentum on NIFTY-FUT and rules out T-CHURN (₹0.00 contribution), with
+  the 10:00→10:12 interval and ₹302.00 drawdown. Known gap: it omits
+  meanrev because T-REV entered after the peak sample and exposure is
+  reported at the peak only; interval fills show that trade. A participant
+  list over the whole interval is the next evidence improvement.
+- Tool errors (missing file) become an explicit "evidence is missing"
+  answer rather than an invented number.
+
 ## Architecture notes
 
 - **Partition boundaries.** Ledger positions are keyed by trader, strategy

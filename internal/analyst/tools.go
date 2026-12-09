@@ -115,12 +115,22 @@ func getDeskClose(args json.RawMessage) (any, error) {
 	if err != nil {
 		return nil, err
 	}
+	traderDisplay := make([]map[string]any, 0, len(c.Traders))
+	for _, tr := range c.Traders {
+		traderDisplay = append(traderDisplay, map[string]any{
+			"trader": tr.Trader, "rank": tr.Rank,
+			"net":      report.FormatMoney(tr.NetMinor, c.Currency),
+			"realized": report.FormatMoney(tr.RealizedMinor, c.Currency),
+			"fees":     report.FormatMoney(tr.FeesMinor, c.Currency),
+		})
+	}
 	return Result{
 		Tool: "get_desk_close", DatasetVersion: c.DatasetVersion, Label: c.Label, Seed: c.Seed,
 		Units:       "minor currency units; prices in ticks; returns in basis points",
 		Limitations: c.Warnings,
 		Data: map[string]any{
 			"desk": c.Desk, "traders": c.Traders, "strategies": c.Strategies, "reconciled": c.Reconciled,
+			"traders_display": traderDisplay,
 			"desk_display": map[string]string{
 				"net":               report.FormatMoney(c.Desk.NetMinor, c.Currency),
 				"realized":          report.FormatMoney(c.Desk.RealizedMinor, c.Currency),
@@ -144,12 +154,24 @@ func explainDrawdown(args json.RawMessage) (any, error) {
 			Data:        nil,
 		}, nil
 	}
+	contributorDisplay := func(cs []report.Contribution) []map[string]string {
+		out := make([]map[string]string, 0, len(cs))
+		for _, x := range cs {
+			out = append(out, map[string]string{"name": x.Name, "change": report.FormatMoney(x.ChangeMinor, c.Currency)})
+		}
+		return out
+	}
 	return Result{
 		Tool: "explain_drawdown", DatasetVersion: c.DatasetVersion, Label: c.Label, Seed: c.Seed,
 		Units:       "minor currency units; prices in ticks; contributions are changes from peak to trough",
 		Limitations: c.Warnings,
 		Data: map[string]any{
 			"drawdown": c.Desk.Drawdown,
+			"contributors_display": map[string]any{
+				"by_trader":     contributorDisplay(c.Desk.Drawdown.ByTrader),
+				"by_strategy":   contributorDisplay(c.Desk.Drawdown.ByStrategy),
+				"by_instrument": contributorDisplay(c.Desk.Drawdown.ByInstrument),
+			},
 			"display": map[string]string{
 				"amount": report.FormatMoney(c.Desk.Drawdown.AmountMinor, c.Currency),
 				"peak":   report.FormatMoney(c.Desk.Drawdown.PeakMinor, c.Currency),
