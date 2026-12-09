@@ -118,6 +118,9 @@ func buildEquity(ds *dataset.Dataset) ([]equitySample, error) {
 	for _, p := range points {
 		add(p.Time)
 	}
+	if closeTs, ok := ds.SessionClose(); ok {
+		add(closeTs)
+	}
 	sort.Slice(times, func(i, j int) bool { return times[i].Before(times[j]) })
 
 	samples := make([]equitySample, 0, len(times))
@@ -140,6 +143,11 @@ func buildEquity(ds *dataset.Dataset) ([]equitySample, error) {
 				break
 			}
 			marks[p.Instrument] = p.Ticks
+		}
+		if closeTs, ok := ds.SessionClose(); ok && !t.Before(closeTs) {
+			for inst, px := range ds.CloseMarks() {
+				marks[inst] = px
+			}
 		}
 		s := equitySample{
 			t:            t,

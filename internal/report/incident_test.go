@@ -132,6 +132,10 @@ func TestSeededIncidentEquityCurve(t *testing.T) {
 	if trough.Time != "2026-12-09T10:12:00Z" || trough.NetMinor != -22900 {
 		t.Fatalf("trough = %+v", trough)
 	}
+	last := c.Equity[len(c.Equity)-1]
+	if last.Time != "2026-12-09T10:15:30Z" || !last.Complete || last.NetMinor != c.Desk.NetMinor {
+		t.Fatalf("equity must end at the session close and match the desk: %+v vs %d", last, c.Desk.NetMinor)
+	}
 	for _, p := range c.Equity {
 		if !p.Complete {
 			t.Fatalf("equity point %s should be complete", p.Time)

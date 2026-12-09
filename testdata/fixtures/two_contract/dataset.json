@@ -2,6 +2,7 @@
   "version": "fixture-two-contract-v1",
   "seed": 42,
   "label": "synthetic",
+  "session_close": "2026-12-09T09:15:03Z",
   "currency": "INR",
   "instruments": [
     {

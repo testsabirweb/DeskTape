@@ -68,8 +68,8 @@ JSON output for tooling:
 - **Every report carries its dataset version, seed and `synthetic` /
   `observed` label.**
 - **No look-ahead in the equity curve.** Drawdown is computed from a
-  timestamped mark series; an untimestamped closing mark is never used at
-  an earlier time. Points without a mark for an open position are marked
+  timestamped mark series; the untimestamped closing mark is applied only
+  at an explicit `session_close` time, never earlier. Points without a mark for an open position are marked
   incomplete, and a drawdown across them is labelled incomplete.
 - **Drawdown attribution** compares each trader, strategy and instrument's
   net P&L at the peak sample with the trough sample. A trader flat through

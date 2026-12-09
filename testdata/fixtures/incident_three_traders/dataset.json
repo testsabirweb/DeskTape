@@ -2,6 +2,7 @@
   "version": "incident-three-traders-v1",
   "seed": 20261209,
   "label": "synthetic",
+  "session_close": "2026-12-09T10:15:30Z",
   "currency": "INR",
   "instruments": [
     {

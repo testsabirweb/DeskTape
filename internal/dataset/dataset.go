@@ -32,15 +32,18 @@ const UnknownStrategy = "UNKNOWN"
 
 // Dataset is the on-disk JSON document.
 type Dataset struct {
-	Version     string       `json:"version"`
-	Seed        *int64       `json:"seed,omitempty"`
-	Label       string       `json:"label"`
-	Currency    string       `json:"currency"`
-	Instruments []Instrument `json:"instruments"`
-	Opening     []Opening    `json:"opening,omitempty"`
-	Marks       []Mark       `json:"marks,omitempty"`
-	Capital     []Capital    `json:"capital,omitempty"`
-	Fills       []Fill       `json:"fills"`
+	Version        string       `json:"version"`
+	Seed           *int64       `json:"seed,omitempty"`
+	Label          string       `json:"label"`
+	Currency       string       `json:"currency"`
+	Instruments    []Instrument `json:"instruments"`
+	Opening        []Opening    `json:"opening,omitempty"`
+	Marks          []Mark       `json:"marks,omitempty"`
+	Capital        []Capital    `json:"capital,omitempty"`
+	Fills          []Fill       `json:"fills"`
+	SessionCloseTs string       `json:"session_close,omitempty"`
+
+	sessionClose time.Time
 
 	// Derived counts, not part of the file.
 	DuplicatesDropped    int `json:"-"`
@@ -200,6 +203,13 @@ func (d *Dataset) prepare() error {
 			return fmt.Errorf("capital[%d]: duplicate trader %q", i, c.Trader)
 		}
 		seenCapital[c.Trader] = true
+	}
+	if d.SessionCloseTs != "" {
+		ts, err := time.Parse(time.RFC3339, d.SessionCloseTs)
+		if err != nil {
+			return fmt.Errorf("session_close must be RFC3339: %w", err)
+		}
+		d.sessionClose = ts.UTC()
 	}
 	seenLot := map[string]bool{}
 	for i, o := range d.Opening {
@@ -413,6 +423,11 @@ func (d *Dataset) MarkPoints() []MarkPoint {
 	}
 	sort.SliceStable(pts, func(i, j int) bool { return pts[i].Time.Before(pts[j].Time) })
 	return pts
+}
+
+// SessionClose returns the session close time, when supplied.
+func (d *Dataset) SessionClose() (time.Time, bool) {
+	return d.sessionClose, !d.sessionClose.IsZero()
 }
 
 // Time is the execution timestamp in UTC.
