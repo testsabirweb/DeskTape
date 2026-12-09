@@ -14,6 +14,7 @@ import (
 	"text/tabwriter"
 	"time"
 
+	"github.com/testsabirweb/DeskTape/internal/analyst"
 	"github.com/testsabirweb/DeskTape/internal/dataset"
 	"github.com/testsabirweb/DeskTape/internal/market"
 	"github.com/testsabirweb/DeskTape/internal/report"
@@ -34,6 +35,7 @@ Commands:
   book    Replay partitioned order-book events and optionally answer an
           as-of lookup.
   scenario Replay one order decision across delays and size multipliers.
+  tool    Run one typed read-only evidence tool and print its JSON.
 
 Flags:
   -file        Path to the input JSON (required).
@@ -63,6 +65,8 @@ func Run(args []string, stdout, stderr io.Writer) int {
 		return runBook(args[1:], stdout, stderr)
 	case "scenario":
 		return runScenario(args[1:], stdout, stderr)
+	case "tool":
+		return runTool(args[1:], stdout, stderr)
 	default:
 		fmt.Fprintf(stderr, "desk: unknown command %q\n\n%s", args[0], usage)
 		return 2
@@ -317,6 +321,33 @@ func runClose(args []string, stdout, stderr io.Writer) int {
 	}
 	if err != nil {
 		fmt.Fprintf(stderr, "desk close: %v\n", err)
+		return 1
+	}
+	return 0
+}
+
+func runTool(args []string, stdout, stderr io.Writer) int {
+	fs := flag.NewFlagSet("tool", flag.ContinueOnError)
+	fs.SetOutput(stderr)
+	name := fs.String("name", "", "tool name")
+	argsJSON := fs.String("args", "{}", "tool arguments as JSON")
+	fs.Usage = func() { fmt.Fprint(stderr, usage) }
+	if err := fs.Parse(args); err != nil {
+		return 2
+	}
+	if *name == "" {
+		fmt.Fprintln(stderr, "desk tool: -name is required")
+		return 2
+	}
+	res, err := analyst.Run(*name, json.RawMessage(*argsJSON))
+	if err != nil {
+		fmt.Fprintf(stderr, "desk tool: %v\n", err)
+		return 1
+	}
+	enc := json.NewEncoder(stdout)
+	enc.SetIndent("", "  ")
+	if err := enc.Encode(res); err != nil {
+		fmt.Fprintf(stderr, "desk tool: %v\n", err)
 		return 1
 	}
 	return 0
