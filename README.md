@@ -156,14 +156,16 @@ and transfers, `go test -tags cuda -bench BenchmarkScenarioBatch`):
 
 | scenarios | CPU ns/op | GPU ns/op | GPU scenarios/s |
 |---|---|---|---|
-| 1,000 | 18,517 | 537,602 | 1.9M |
-| 10,000 | 244,471 | 5,499,481 | 1.8M |
-| 100,000 | 990,341 | 20,535,548 | 4.9M |
+| 1,000 | 16,418 | 380,639 | 2.6M |
+| 10,000 | 254,431 | 4,770,667 | 2.1M |
+| 100,000 | 1,088,909 | 21,487,798 | 4.7M |
 
-The GPU does not win end to end at this workload: per-call allocation and
-host↔device transfers dominate a 3-level book. Buffer reuse, deeper books
-and batching many books per transfer are the next optimizations; the CPU
-path stays authoritative until then.
+Device buffers are now pooled across calls (one growing block carved into
+per-array pointers), which cut the 1k-scenario call from 538 to 381 µs.
+The GPU still does not win end to end: host↔device transfers dominate a
+3-level book, so no tested size is GPU-faster. The CPU path stays
+authoritative until books are deep enough or scenarios heavy enough for
+the transfer cost to amortize.
 
 ## Dataset format
 
@@ -199,8 +201,8 @@ testdata/fixtures   hand-checkable inputs and golden reports
   retry must reproduce every checksum.
 - **GPU memory layout.** Scenarios are packed one per thread: level prices
   and sizes live in contiguous arrays per side, with per-scenario offsets
-  and counts. Buffers are currently allocated per call; pooling them is the
-  next optimization.
+  and counts. A single cached device block is grown on demand and reused
+  across calls.
 - **Units.** Prices are integer ticks; money is currency minor units;
   returns are integer basis points. Nothing in the official path is
   floating point except display-only average prices.
