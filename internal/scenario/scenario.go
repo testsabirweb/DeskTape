@@ -35,6 +35,8 @@ type Result struct {
 	FilledQty      int64   `json:"filled_qty"`
 	FillValueTicks int64   `json:"fill_value_ticks"`
 	AvgPriceTicks  float64 `json:"avg_price_ticks"`
+	BenchmarkMidX2 int64   `json:"benchmark_mid_ticks_x2,omitempty"`
+	DiffMidX2      int64   `json:"difference_vs_mid_ticks_x2,omitempty"`
 	Excluded       string  `json:"excluded_reason,omitempty"`
 }
 
@@ -85,6 +87,10 @@ func Run(parts []market.Partition, req Request, delaysMs []int64, mults []Multip
 				r.FillValueTicks += take * l.PriceTicks
 				remaining -= take
 			}
+			if len(state.Bids) > 0 && len(state.Asks) > 0 {
+				r.BenchmarkMidX2 = state.Bids[0].PriceTicks + state.Asks[0].PriceTicks
+				r.DiffMidX2 = 2*r.FillValueTicks - r.BenchmarkMidX2*r.FilledQty
+			}
 			if r.FilledQty > 0 {
 				r.AvgPriceTicks = float64(r.FillValueTicks) / float64(r.FilledQty)
 			} else {
@@ -94,6 +100,46 @@ func Run(parts []market.Partition, req Request, delaysMs []int64, mults []Multip
 		}
 	}
 	return out, nil
+}
+
+// Summary aggregates one delay/size scenario across requests.
+type Summary struct {
+	DelayMs        int64 `json:"delay_ms"`
+	SizeNum        int64 `json:"size_num"`
+	SizeDen        int64 `json:"size_den"`
+	RequestedQty   int64 `json:"requested_qty"`
+	FilledQty      int64 `json:"filled_qty"`
+	FillValueTicks int64 `json:"fill_value_ticks"`
+	CoverageBps    int64 `json:"coverage_bps"`
+	Excluded       int   `json:"excluded"`
+}
+
+// Summarize groups results by scenario and reports matched quantity and
+// coverage before any comparison of rankings.
+func Summarize(results []Result) []Summary {
+	idx := map[[3]int64]*Summary{}
+	var out []Summary
+	for _, r := range results {
+		k := [3]int64{r.DelayMs, r.SizeNum, r.SizeDen}
+		s := idx[k]
+		if s == nil {
+			out = append(out, Summary{DelayMs: r.DelayMs, SizeNum: r.SizeNum, SizeDen: r.SizeDen})
+			s = &out[len(out)-1]
+			idx[k] = s
+		}
+		s.RequestedQty += r.RequestedQty
+		s.FilledQty += r.FilledQty
+		s.FillValueTicks += r.FillValueTicks
+		if r.Excluded != "" {
+			s.Excluded++
+		}
+	}
+	for i := range out {
+		if out[i].RequestedQty > 0 {
+			out[i].CoverageBps = out[i].FilledQty * 10000 / out[i].RequestedQty
+		}
+	}
+	return out
 }
 
 // scaleQty applies Num/Den with half-away-from-zero rounding and a floor of

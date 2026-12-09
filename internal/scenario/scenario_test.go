@@ -39,6 +39,10 @@ func TestMarketBuyConsumesLevels(t *testing.T) {
 	if r.FilledQty != 8 || r.FillValueTicks != 5*101+3*102 || r.AvgPriceTicks != float64(5*101+3*102)/8 {
 		t.Fatalf("result = %+v", r)
 	}
+	// Best bid 100, best ask 101: mid x2 = 201, paid 811 vs 804 at mid.
+	if r.BenchmarkMidX2 != 201 || r.DiffMidX2 != 14 {
+		t.Fatalf("benchmark = %+v", r)
+	}
 }
 
 func TestSellUsesBids(t *testing.T) {
@@ -103,5 +107,15 @@ func TestUnknownPartition(t *testing.T) {
 	req := Request{Key: market.Key{Venue: "X"}, Buy: true, Qty: 1, Arrival: base}
 	if _, err := Run(book(t), req, []int64{0}, []Multiplier{{1, 1}}); err == nil {
 		t.Fatal("want error")
+	}
+}
+
+func TestSummarizeCoverage(t *testing.T) {
+	a := Result{DelayMs: 0, SizeNum: 1, SizeDen: 1, RequestedQty: 8, FilledQty: 6, FillValueTicks: 610}
+	b := Result{DelayMs: 0, SizeNum: 1, SizeDen: 1, RequestedQty: 2, Excluded: "no book"}
+	sum := Summarize([]Result{a, b})
+	if len(sum) != 1 || sum[0].RequestedQty != 10 || sum[0].FilledQty != 6 ||
+		sum[0].CoverageBps != 6000 || sum[0].Excluded != 1 {
+		t.Fatalf("summary = %+v", sum)
 	}
 }
