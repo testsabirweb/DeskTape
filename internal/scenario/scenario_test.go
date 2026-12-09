@@ -148,3 +148,24 @@ func TestLevelFillsRejectsMismatch(t *testing.T) {
 		t.Fatal("want mismatch error")
 	}
 }
+
+func TestSequentialSharedBook(t *testing.T) {
+	reqs := []Request{
+		{Key: key, Buy: true, Qty: 8, Arrival: base.Add(time.Minute)},
+		{Key: key, Buy: true, Qty: 4, Arrival: base.Add(time.Minute)},
+	}
+	out, err := RunSequential(book(t), reqs, []int64{0}, []Multiplier{{1, 1}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(out) != 1 || len(out[0]) != 2 {
+		t.Fatalf("shape = %d rows", len(out))
+	}
+	// First order takes 5@101+3@102; the second sees only 4@102 left.
+	if out[0][0].FillValueTicks != 5*101+3*102 {
+		t.Fatalf("first = %+v", out[0][0])
+	}
+	if out[0][1].FilledQty != 4 || out[0][1].FillValueTicks != 4*102 {
+		t.Fatalf("second = %+v", out[0][1])
+	}
+}
