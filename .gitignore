@@ -1,3 +1,5 @@
 /desk
 *.test
 .DS_Store
+
+.claude/
