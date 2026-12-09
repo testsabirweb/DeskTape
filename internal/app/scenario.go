@@ -27,6 +27,7 @@ func runScenario(args []string, stdout, stderr io.Writer) int {
 	delays := fs.String("delays", "0,10,50,100", "comma-separated delays in ms")
 	sizes := fs.String("sizes", "0.5,1,2", "comma-separated size multipliers")
 	asJSON := fs.Bool("json", false, "emit JSON")
+	gpu := fs.Bool("gpu", false, "run scenarios on CUDA")
 	fs.Usage = func() { fmt.Fprint(stderr, usage) }
 	if err := fs.Parse(args); err != nil {
 		return 2
@@ -76,10 +77,19 @@ func runScenario(args []string, stdout, stderr io.Writer) int {
 		Qty:     *qty,
 		Arrival: arrival.UTC(),
 	}
-	results, err := scenario.Run(parts, req, delayList, multList)
-	if err != nil {
-		fmt.Fprintf(stderr, "desk scenario: %v\n", err)
-		return 1
+	var results []scenario.Result
+	if *gpu {
+		results, err = scenario.RunGPU(parts, req, delayList, multList)
+		if err != nil {
+			fmt.Fprintf(stderr, "desk scenario: GPU unavailable (%v); using CPU\n", err)
+		}
+	}
+	if results == nil {
+		results, err = scenario.Run(parts, req, delayList, multList)
+		if err != nil {
+			fmt.Fprintf(stderr, "desk scenario: %v\n", err)
+			return 1
+		}
 	}
 	summary := scenario.Summarize(results)
 

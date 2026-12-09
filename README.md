@@ -133,7 +133,24 @@ that moves away, rounding, partial fills and gap exclusion. `desk scenario` repl
   -side BUY -qty 5 -at 2026-12-09T10:10:00Z -delays 0,10,50,100
 ```
 
-Scenario P&L through a separate ledger and the CUDA kernel are still to come.
+Scenario P&L through a separate ledger is still to come.
+
+### CUDA execution engine
+
+`internal/gpusim` packs independent scenarios (one thread each, levels in
+contiguous arrays) behind a small C ABI called from Go via cgo, with a
+pure-Go reference (`RunCPU`) and a no-CUDA stub. Build and test on the box:
+
+```sh
+bash internal/gpusim/build.sh            # nvcc -arch=sm_86 -> libgpusim.a
+CGO_ENABLED=1 go test -tags cuda ./internal/gpusim ./internal/scenario
+./desk scenario ... -gpu                 # falls back to CPU if unbuilt
+```
+
+Verified on an RTX 3060 (12 GB, driver 580, CUDA 11.5): 1,000 packed
+scenarios match the CPU reference exactly, including partial fills, both
+sides, empty books and the arrival midquote benchmark. Device buffers are
+allocated per call; pool reuse is next.
 
 ## Dataset format
 

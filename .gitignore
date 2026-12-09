@@ -3,3 +3,5 @@
 .DS_Store
 
 .claude/
+internal/gpusim/*.o
+internal/gpusim/*.a

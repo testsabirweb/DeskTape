@@ -28,7 +28,7 @@ Usage:
              [-at <RFC3339> -venue <v> -instrument <i> -session <s>]
   desk scenario -book <book.json> -venue <v> -instrument <i> -session <s>
              -side BUY|SELL -qty N -at <RFC3339> [-delays 0,10,50,100]
-             [-sizes 0.5,1,2] [-json]
+             [-sizes 0.5,1,2] [-gpu] [-json]
 
 Commands:
   close   Build the closing report from a session dataset.
