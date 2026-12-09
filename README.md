@@ -209,8 +209,10 @@ evidence tools. Verified answers on the committed fixtures:
 - Tool errors (missing file) become an explicit "evidence is missing"
   answer rather than an invented number.
 
-Not yet covered: firm/desk access control and the unauthorized cross-desk
-query test; there is no auth layer on the tools yet.
+Firm/desk access control is enforced in the tool layer: datasets carry
+`firm` and `desk`, `desk ask -firm/-desk` sets the allowed scope, and the
+unauthorized test (`-firm OTHER`) is refused with an access-denied tool
+error that the model reports instead of answering.
 
 ## Architecture notes
 

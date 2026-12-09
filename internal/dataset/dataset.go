@@ -35,6 +35,8 @@ type Dataset struct {
 	Version        string       `json:"version"`
 	Seed           *int64       `json:"seed,omitempty"`
 	Label          string       `json:"label"`
+	Firm           string       `json:"firm,omitempty"`
+	Desk           string       `json:"desk,omitempty"`
 	Currency       string       `json:"currency"`
 	Instruments    []Instrument `json:"instruments"`
 	Opening        []Opening    `json:"opening,omitempty"`

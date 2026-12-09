@@ -22,6 +22,7 @@ import (
 type Close struct {
 	DatasetVersion      string        `json:"dataset_version"`
 	Label               string        `json:"label"`
+	Scope               Scope         `json:"scope,omitempty"`
 	Seed                *int64        `json:"seed,omitempty"`
 	Currency            string        `json:"currency"`
 	Fills               int           `json:"fills"`
@@ -34,6 +35,12 @@ type Close struct {
 	Warnings            []string      `json:"warnings,omitempty"`
 	Reconciled          bool          `json:"reconciled"`
 	Equity              []EquityPoint `json:"equity_curve,omitempty"`
+}
+
+// Scope is the firm and desk the dataset belongs to.
+type Scope struct {
+	Firm string `json:"firm,omitempty"`
+	Desk string `json:"desk,omitempty"`
 }
 
 // Mark is the closing mark used for one instrument.
@@ -137,6 +144,7 @@ func Build(ds *dataset.Dataset) (*Close, error) {
 	c := &Close{
 		DatasetVersion:      ds.Version,
 		Label:               ds.Label,
+		Scope:               Scope{Firm: ds.Firm, Desk: ds.Desk},
 		Seed:                ds.Seed,
 		Currency:            ds.Currency,
 		Fills:               len(ds.Fills),

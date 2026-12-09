@@ -15,6 +15,13 @@ import (
 	"github.com/testsabirweb/DeskTape/internal/scenario"
 )
 
+// Policy is the firm/desk a caller may read. An empty field allows any
+// value; a set field requires the dataset to match it exactly.
+type Policy struct {
+	Firm string
+	Desk string
+}
+
 // Tool is one typed read-only operation.
 type Tool struct {
 	Name        string                             `json:"name"`
@@ -41,19 +48,19 @@ func Tools() []Tool {
 			Name:        "get_desk_close",
 			Description: "Closing report: desk totals, trader ranking by net P&L and return on capital, strategy results and closed episodes.",
 			Parameters:  schema(map[string]any{"type": "object", "properties": map[string]any{"file": map[string]any{"type": "string", "description": "session dataset JSON path"}}, "required": []string{"file"}}),
-			Run:         getDeskClose,
+			Run:         func(a json.RawMessage) (any, error) { return getDeskClose(a, Policy{}) },
 		},
 		{
 			Name:        "explain_drawdown",
 			Description: "Largest peak-to-trough desk drawdown with contributor rankings by trader, strategy and instrument, market moves, exposure at the peak and fills inside the interval.",
 			Parameters:  schema(map[string]any{"type": "object", "properties": map[string]any{"file": map[string]any{"type": "string"}}, "required": []string{"file"}}),
-			Run:         explainDrawdown,
+			Run:         func(a json.RawMessage) (any, error) { return explainDrawdown(a, Policy{}) },
 		},
 		{
 			Name:        "compare_exposures",
 			Description: "Signed and gross notional by underlying at the drawdown peak, and the change to the trough. Gross keeps offsetting positions visible.",
 			Parameters:  schema(map[string]any{"type": "object", "properties": map[string]any{"file": map[string]any{"type": "string"}}, "required": []string{"file"}}),
-			Run:         compareExposures,
+			Run:         func(a json.RawMessage) (any, error) { return compareExposures(a, Policy{}) },
 		},
 		{
 			Name:        "run_execution_scenario",
@@ -78,12 +85,23 @@ func Tools() []Tool {
 	}
 }
 
-// Run dispatches one tool call by name.
+// Run dispatches one tool call by name with no access restriction.
 func Run(name string, args json.RawMessage) (any, error) {
-	for _, t := range Tools() {
-		if t.Name == name {
-			return t.Run(args)
-		}
+	return RunWithPolicy(name, args, Policy{})
+}
+
+// RunWithPolicy dispatches a tool call under a firm/desk policy.
+func RunWithPolicy(name string, args json.RawMessage, p Policy) (any, error) {
+	switch name {
+	case "get_desk_close":
+		return getDeskClose(args, p)
+	case "explain_drawdown":
+		return explainDrawdown(args, p)
+	case "compare_exposures":
+		return compareExposures(args, p)
+	case "run_execution_scenario":
+		// Book-only tool: no desk data is read.
+		return runExecutionScenario(args)
 	}
 	return nil, fmt.Errorf("unknown tool %q", name)
 }
@@ -93,7 +111,20 @@ func schema(v any) json.RawMessage {
 	return b
 }
 
-func loadClose(args json.RawMessage) (*report.Close, error) {
+func checkAccess(ds *dataset.Dataset, p Policy) error {
+	if p.Firm != "" && ds.Firm != p.Firm {
+		return fmt.Errorf("access denied: dataset firm %q is outside firm %q", ds.Firm, p.Firm)
+	}
+	if p.Desk != "" && ds.Desk != p.Desk {
+		return fmt.Errorf("access denied: dataset desk %q is outside desk %q", ds.Desk, p.Desk)
+	}
+	if (p.Firm != "" || p.Desk != "") && ds.Firm == "" && ds.Desk == "" {
+		return fmt.Errorf("access denied: dataset carries no firm/desk metadata")
+	}
+	return nil
+}
+
+func loadClose(args json.RawMessage, p Policy) (*report.Close, error) {
 	var a struct {
 		File string `json:"file"`
 	}
@@ -107,11 +138,14 @@ func loadClose(args json.RawMessage) (*report.Close, error) {
 	if err != nil {
 		return nil, err
 	}
+	if err := checkAccess(ds, p); err != nil {
+		return nil, err
+	}
 	return report.Build(ds)
 }
 
-func getDeskClose(args json.RawMessage) (any, error) {
-	c, err := loadClose(args)
+func getDeskClose(args json.RawMessage, p Policy) (any, error) {
+	c, err := loadClose(args, p)
 	if err != nil {
 		return nil, err
 	}
@@ -141,8 +175,8 @@ func getDeskClose(args json.RawMessage) (any, error) {
 	}, nil
 }
 
-func explainDrawdown(args json.RawMessage) (any, error) {
-	c, err := loadClose(args)
+func explainDrawdown(args json.RawMessage, p Policy) (any, error) {
+	c, err := loadClose(args, p)
 	if err != nil {
 		return nil, err
 	}
@@ -181,8 +215,8 @@ func explainDrawdown(args json.RawMessage) (any, error) {
 	}, nil
 }
 
-func compareExposures(args json.RawMessage) (any, error) {
-	c, err := loadClose(args)
+func compareExposures(args json.RawMessage, p Policy) (any, error) {
+	c, err := loadClose(args, p)
 	if err != nil {
 		return nil, err
 	}

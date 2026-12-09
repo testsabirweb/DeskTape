@@ -41,3 +41,13 @@ func TestRunExecutionScenario(t *testing.T) {
 		t.Fatalf("scenario tool: %s", out)
 	}
 }
+
+func TestPolicyDeniesCrossDesk(t *testing.T) {
+	args := `{"file":"../../testdata/fixtures/two_contract/dataset.json"}`
+	if _, err := RunWithPolicy("get_desk_close", json.RawMessage(args), Policy{Firm: "OTHER"}); err == nil || !strings.Contains(err.Error(), "access denied") {
+		t.Fatalf("cross-firm query should be denied: %v", err)
+	}
+	if _, err := RunWithPolicy("get_desk_close", json.RawMessage(args), Policy{Firm: "ACME", Desk: "EQ"}); err != nil {
+		t.Fatalf("matching scope should be allowed: %v", err)
+	}
+}

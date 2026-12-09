@@ -16,6 +16,7 @@ type Chat struct {
 	URL       string
 	Model     string
 	MaxRounds int
+	Policy    Policy
 	Client    *http.Client
 	Verbose   io.Writer
 }
@@ -132,7 +133,7 @@ func (c *Chat) Ask(question string) (answer string, transcript []chatMessage, er
 			if len(args) == 0 || string(args) == "null" {
 				args = json.RawMessage(`{}`)
 			}
-			res, err := Run(call.Function.Name, args)
+			res, err := RunWithPolicy(call.Function.Name, args, c.Policy)
 			if err != nil {
 				res = map[string]any{"tool_error": err.Error()}
 			}

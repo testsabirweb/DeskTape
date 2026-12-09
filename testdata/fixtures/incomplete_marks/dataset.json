@@ -2,6 +2,8 @@
   "version": "incomplete-marks-v1",
   "seed": 11,
   "label": "synthetic",
+  "firm": "ACME",
+  "desk": "EQ",
   "currency": "INR",
   "instruments": [
     { "id": "NIFTY-FUT", "underlying": "NIFTY", "tick_value_minor": 1000, "currency": "INR" }

@@ -364,6 +364,8 @@ func runAsk(args []string, stdout, stderr io.Writer) int {
 	url := fs.String("url", "http://127.0.0.1:11434", "local model server")
 	rounds := fs.Int("max-rounds", 8, "maximum tool rounds")
 	verbose := fs.Bool("verbose", false, "log tool calls to stderr")
+	firm := fs.String("firm", "", "firm allowed to be read")
+	desk := fs.String("desk", "", "desk allowed to be read")
 	fs.Usage = func() { fmt.Fprint(stderr, usage) }
 	if err := fs.Parse(args); err != nil {
 		return 2
@@ -372,7 +374,7 @@ func runAsk(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintln(stderr, "desk ask: -prompt is required")
 		return 2
 	}
-	c := &analyst.Chat{URL: *url, Model: *model, MaxRounds: *rounds}
+	c := &analyst.Chat{URL: *url, Model: *model, MaxRounds: *rounds, Policy: analyst.Policy{Firm: *firm, Desk: *desk}}
 	if *verbose {
 		c.Verbose = stderr
 	}
