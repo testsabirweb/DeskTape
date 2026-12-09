@@ -5,3 +5,4 @@
 .claude/
 internal/gpusim/*.o
 internal/gpusim/*.a
+__pycache__/
