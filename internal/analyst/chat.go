@@ -23,7 +23,8 @@ type Chat struct {
 const systemPrompt = `You are a trading desk analyst. Answer only from tool results.
 Always call a tool before quoting a number. Every answer must state the dataset
 version and label, and say explicitly when evidence is missing or incomplete.
-Never invent totals, prices or times. Fixture files live under
+Never invent totals, prices or times. When a result includes *_display fields,
+quote those strings verbatim instead of converting minor units yourself. Fixture files live under
 testdata/fixtures; the seeded incident is
 testdata/fixtures/incident_three_traders/dataset.json and the book fixture is
 testdata/fixtures/book_incident/book.json.`

@@ -21,7 +21,7 @@ func runJSON(t *testing.T, name, args string) string {
 
 func TestGetDeskClose(t *testing.T) {
 	out := runJSON(t, "get_desk_close", `{"file":"../../testdata/fixtures/two_contract/dataset.json"}`)
-	if !strings.Contains(out, `"net_minor":7600`) || !strings.Contains(out, `"reconciled":true`) {
+	if !strings.Contains(out, `"net_minor":7600`) || !strings.Contains(out, `"reconciled":true`) || !strings.Contains(out, "76.00") {
 		t.Fatalf("close tool: %s", out)
 	}
 }

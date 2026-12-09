@@ -121,6 +121,12 @@ func getDeskClose(args json.RawMessage) (any, error) {
 		Limitations: c.Warnings,
 		Data: map[string]any{
 			"desk": c.Desk, "traders": c.Traders, "strategies": c.Strategies, "reconciled": c.Reconciled,
+			"desk_display": map[string]string{
+				"net":               report.FormatMoney(c.Desk.NetMinor, c.Currency),
+				"realized":          report.FormatMoney(c.Desk.RealizedMinor, c.Currency),
+				"unrealized_change": report.FormatMoney(c.Desk.UnrealizedChangeMinor, c.Currency),
+				"fees":              report.FormatMoney(c.Desk.FeesMinor, c.Currency),
+			},
 		},
 	}, nil
 }
@@ -142,7 +148,14 @@ func explainDrawdown(args json.RawMessage) (any, error) {
 		Tool: "explain_drawdown", DatasetVersion: c.DatasetVersion, Label: c.Label, Seed: c.Seed,
 		Units:       "minor currency units; prices in ticks; contributions are changes from peak to trough",
 		Limitations: c.Warnings,
-		Data:        c.Desk.Drawdown,
+		Data: map[string]any{
+			"drawdown": c.Desk.Drawdown,
+			"display": map[string]string{
+				"amount": report.FormatMoney(c.Desk.Drawdown.AmountMinor, c.Currency),
+				"peak":   report.FormatMoney(c.Desk.Drawdown.PeakMinor, c.Currency),
+				"trough": report.FormatMoney(c.Desk.Drawdown.TroughMinor, c.Currency),
+			},
+		},
 	}, nil
 }
 
