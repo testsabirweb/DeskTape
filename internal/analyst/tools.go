@@ -197,6 +197,11 @@ func compareExposures(args json.RawMessage) (any, error) {
 		Data: map[string]any{
 			"peak_time": dd.PeakTime, "trough_time": dd.TroughTime,
 			"positions": dd.Exposure, "by_underlying": dd.ExposureByUnderlying, "change": dd.ExposureChange,
+			"participants": map[string]any{
+				"by_trader":   dd.TraderParticipants,
+				"by_strategy": dd.StrategyParticipants,
+			},
+			"fills_in_interval": dd.IntervalFills,
 		},
 	}, nil
 }

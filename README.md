@@ -194,10 +194,9 @@ evidence tools. Verified answers on the committed fixtures:
   `synthetic` — correct, including exact units.
 - "Which strategies shared the same underlying?" → names breakout and
   momentum on NIFTY-FUT and rules out T-CHURN (₹0.00 contribution), with
-  the 10:00→10:12 interval and ₹302.00 drawdown. Known gap: it omits
-  meanrev because T-REV entered after the peak sample and exposure is
-  reported at the peak only; interval fills show that trade. A participant
-  list over the whole interval is the next evidence improvement.
+  the 10:00→10:12 interval and ₹302.00 drawdown. The tool also returns an
+  interval participant list (held at peak or traded inside it), so a
+  strategy like meanrev that entered after the peak is no longer missed.
 - Tool errors (missing file) become an explicit "evidence is missing"
   answer rather than an invented number.
 

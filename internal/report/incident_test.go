@@ -189,6 +189,16 @@ func TestSeededIncidentIntervalDetail(t *testing.T) {
 	if f := dd.IntervalFills[1]; f.Trader != "T-REV" || f.Side != "SELL" || f.PriceTicks != 97 {
 		t.Fatalf("second interval fill = %+v", f)
 	}
+	// meanrev entered after the peak; the participant list must still show it.
+	var meanrev *Participant
+	for i := range dd.StrategyParticipants {
+		if dd.StrategyParticipants[i].Name == "meanrev" {
+			meanrev = &dd.StrategyParticipants[i]
+		}
+	}
+	if meanrev == nil || meanrev.HeldAtPeak || meanrev.Fills != 2 || meanrev.ChangeMinor != -5200 {
+		t.Fatalf("meanrev participant = %+v", meanrev)
+	}
 	if dd.IntervalFeesMinor != 200 {
 		t.Fatalf("interval fees = %d", dd.IntervalFeesMinor)
 	}

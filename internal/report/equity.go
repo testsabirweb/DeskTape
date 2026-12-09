@@ -40,6 +40,19 @@ type Drawdown struct {
 	ExposureChange       []ExposureSummary `json:"exposure_change_by_underlying,omitempty"`
 	IntervalFills        []IntervalFill    `json:"fills_in_interval,omitempty"`
 	IntervalFeesMinor    int64             `json:"interval_fees_minor"`
+	TraderParticipants   []Participant     `json:"trader_participants,omitempty"`
+	StrategyParticipants []Participant     `json:"strategy_participants,omitempty"`
+}
+
+// Participant says whether a trader or strategy held at the peak, traded
+// inside the interval, and what its net P&L change was. A strategy that
+// entered after the peak still appears here.
+type Participant struct {
+	Name        string `json:"name"`
+	HeldAtPeak  bool   `json:"held_at_peak"`
+	Fills       int    `json:"fills_in_interval"`
+	Qty         int64  `json:"quantity_traded"`
+	ChangeMinor int64  `json:"change_minor"`
 }
 
 // MarketMove is the move of one instrument's mark across the interval.
@@ -340,6 +353,42 @@ func annotateInterval(dd *Drawdown, ds *dataset.Dataset, samples []equitySample,
 			})
 		}
 	}
+	dd.TraderParticipants = buildParticipants(peak.openQty, dd.IntervalFills, dd.ByTrader, func(k ledger.Key) string { return k.Trader })
+	dd.StrategyParticipants = buildParticipants(peak.openQty, dd.IntervalFills, dd.ByStrategy, func(k ledger.Key) string { return k.Strategy })
+}
+
+func buildParticipants(qty map[ledger.Key]int64, fills []IntervalFill, change []Contribution, name func(ledger.Key) string) []Participant {
+	idx := map[string]*Participant{}
+	get := func(n string) *Participant {
+		p := idx[n]
+		if p == nil {
+			p = &Participant{Name: n}
+			idx[n] = p
+		}
+		return p
+	}
+	for k, q := range qty {
+		if q != 0 {
+			get(name(k)).HeldAtPeak = true
+		}
+	}
+	for _, f := range fills {
+		p := get(name(ledger.Key{Trader: f.Trader, Strategy: f.Strategy, Instrument: f.Instrument}))
+		p.Fills++
+		p.Qty += f.Qty
+	}
+	for _, c := range change {
+		get(c.Name).ChangeMinor = c.ChangeMinor
+	}
+	out := make([]Participant, 0, len(idx))
+	for _, p := range idx {
+		if !p.HeldAtPeak && p.Fills == 0 {
+			continue // flat and never traded: contributed only through valuation noise
+		}
+		out = append(out, *p)
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].Name < out[j].Name })
+	return out
 }
 
 // diff ranks the change in each group from peak to trough, largest loss
