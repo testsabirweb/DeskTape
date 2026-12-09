@@ -36,6 +36,7 @@ Commands:
           as-of lookup.
   scenario Replay one order decision across delays and size multipliers.
   tool    Run one typed read-only evidence tool and print its JSON.
+  ask     Ask the local Qwen analyst a question using those tools.
 
 Flags:
   -file        Path to the input JSON (required).
@@ -67,6 +68,8 @@ func Run(args []string, stdout, stderr io.Writer) int {
 		return runScenario(args[1:], stdout, stderr)
 	case "tool":
 		return runTool(args[1:], stdout, stderr)
+	case "ask":
+		return runAsk(args[1:], stdout, stderr)
 	default:
 		fmt.Fprintf(stderr, "desk: unknown command %q\n\n%s", args[0], usage)
 		return 2
@@ -350,5 +353,34 @@ func runTool(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintf(stderr, "desk tool: %v\n", err)
 		return 1
 	}
+	return 0
+}
+
+func runAsk(args []string, stdout, stderr io.Writer) int {
+	fs := flag.NewFlagSet("ask", flag.ContinueOnError)
+	fs.SetOutput(stderr)
+	prompt := fs.String("prompt", "", "question for the analyst")
+	model := fs.String("model", "qwen2.5:7b-instruct", "local model name")
+	url := fs.String("url", "http://127.0.0.1:11434", "local model server")
+	rounds := fs.Int("max-rounds", 8, "maximum tool rounds")
+	verbose := fs.Bool("verbose", false, "log tool calls to stderr")
+	fs.Usage = func() { fmt.Fprint(stderr, usage) }
+	if err := fs.Parse(args); err != nil {
+		return 2
+	}
+	if *prompt == "" {
+		fmt.Fprintln(stderr, "desk ask: -prompt is required")
+		return 2
+	}
+	c := &analyst.Chat{URL: *url, Model: *model, MaxRounds: *rounds}
+	if *verbose {
+		c.Verbose = stderr
+	}
+	answer, _, err := c.Ask(*prompt)
+	if err != nil {
+		fmt.Fprintf(stderr, "desk ask: %v\n", err)
+		return 1
+	}
+	fmt.Fprintln(stdout, answer)
 	return 0
 }
