@@ -163,7 +163,7 @@ func getDeskClose(args json.RawMessage, p Policy) (any, error) {
 		Units:       "minor currency units; prices in ticks; returns in basis points",
 		Limitations: c.Warnings,
 		Data: map[string]any{
-			"desk": c.Desk, "traders": c.Traders, "strategies": c.Strategies, "reconciled": c.Reconciled,
+			"desk": c.Desk, "traders": c.Traders, "strategies": c.Strategies, "reconciled": c.Reconciled, "shocks": c.Shocks,
 			"traders_display": traderDisplay,
 			"desk_display": map[string]string{
 				"net":               report.FormatMoney(c.Desk.NetMinor, c.Currency),

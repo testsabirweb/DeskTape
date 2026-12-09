@@ -33,8 +33,27 @@ type Close struct {
 	Traders             []Trader      `json:"traders"`
 	Strategies          []Strategy    `json:"strategies,omitempty"`
 	Warnings            []string      `json:"warnings,omitempty"`
+	Shocks              []Shock       `json:"specified_shocks,omitempty"`
 	Reconciled          bool          `json:"reconciled"`
 	Equity              []EquityPoint `json:"equity_curve,omitempty"`
+}
+
+// Shock is the hypothetical P&L change of closing positions under a
+// specified set of instrument moves.
+type Shock struct {
+	Name         string         `json:"name"`
+	Moves        []ShockMove    `json:"moves"`
+	ChangeMinor  int64          `json:"change_minor"`
+	ByTrader     []Contribution `json:"by_trader"`
+	ByUnderlying []Contribution `json:"by_underlying"`
+}
+
+// ShockMove is one specified tick move and the mark it is relative to.
+type ShockMove struct {
+	Instrument  string `json:"instrument"`
+	Underlying  string `json:"underlying"`
+	ChangeTicks int64  `json:"change_ticks"`
+	MarkTicks   int64  `json:"mark_ticks,omitempty"`
 }
 
 // Scope is the firm and desk the dataset belongs to.
@@ -359,6 +378,42 @@ func Build(ds *dataset.Dataset) (*Close, error) {
 		annotateInterval(c.Desk.Drawdown, ds, samples, peakIdx, troughIdx)
 	}
 
+	if len(ds.Shocks) > 0 {
+		inst := make(map[string]dataset.Instrument, len(ds.Instruments))
+		for _, in := range ds.Instruments {
+			inst[in.ID] = in
+		}
+		marks := ds.CloseMarks()
+		for _, sh := range ds.Shocks {
+			sr := Shock{Name: sh.Name}
+			move := make(map[string]int64, len(sh.Moves))
+			for _, m := range sh.Moves {
+				move[m.Instrument] = m.ChangeTicks
+				sr.Moves = append(sr.Moves, ShockMove{
+					Instrument: m.Instrument, Underlying: inst[m.Instrument].Underlying,
+					ChangeTicks: m.ChangeTicks, MarkTicks: marks[m.Instrument],
+				})
+			}
+			byTrader := map[string]int64{}
+			byUnderlying := map[string]int64{}
+			for _, tr := range c.Traders {
+				for _, pos := range tr.Positions {
+					ch, ok := move[pos.Instrument]
+					if !ok || pos.OpenQty == 0 {
+						continue
+					}
+					delta := pos.OpenQty * ch * inst[pos.Instrument].TickValueMinor
+					sr.ChangeMinor += delta
+					byTrader[tr.Trader] += delta
+					byUnderlying[inst[pos.Instrument].Underlying] += delta
+				}
+			}
+			sr.ByTrader = rank(byTrader)
+			sr.ByUnderlying = rank(byUnderlying)
+			c.Shocks = append(c.Shocks, sr)
+		}
+	}
+
 	if ds.UnknownStrategyFills > 0 {
 		c.Warnings = append(c.Warnings, fmt.Sprintf("%d fill(s) carry no strategy tag and are grouped as %s", ds.UnknownStrategyFills, dataset.UnknownStrategy))
 	}
@@ -620,6 +675,16 @@ func WriteText(w io.Writer, c *Close) error {
 			fmt.Fprintf(bw, "  fills in interval: %s (fees %s)\n", strings.Join(parts, ", "), FormatMoney(dd.IntervalFeesMinor, c.Currency))
 		}
 	}
+	for _, sh := range c.Shocks {
+		var moves []string
+		for _, m := range sh.Moves {
+			moves = append(moves, fmt.Sprintf("%s (%s) %+d ticks", m.Instrument, m.Underlying, m.ChangeTicks))
+		}
+		fmt.Fprintf(bw, "Specified shock %q: %s — hypothetical change %s\n",
+			sh.Name, strings.Join(moves, ", "), FormatMoney(sh.ChangeMinor, c.Currency))
+		fmt.Fprintf(bw, "  traders:      %s\n", contributions(sh.ByTrader, c.Currency))
+		fmt.Fprintf(bw, "  underlyings:  %s\n", contributions(sh.ByUnderlying, c.Currency))
+	}
 	if c.Desk.LargestEpisode != nil {
 		e := c.Desk.LargestEpisode
 		fmt.Fprintf(bw, "Profit concentration: largest closed episode %s/%s/%s net %s = %s of gross episode profit %s\n",
@@ -663,6 +728,20 @@ func episodeNet(e *EpisodeRef, currency string) string {
 		return "-"
 	}
 	return FormatMoney(e.NetMinor, currency)
+}
+
+func rank(m map[string]int64) []Contribution {
+	out := make([]Contribution, 0, len(m))
+	for name, v := range m {
+		out = append(out, Contribution{Name: name, ChangeMinor: v})
+	}
+	sort.Slice(out, func(i, j int) bool {
+		if out[i].ChangeMinor != out[j].ChangeMinor {
+			return out[i].ChangeMinor < out[j].ChangeMinor
+		}
+		return out[i].Name < out[j].Name
+	})
+	return out
 }
 
 func contributions(cs []Contribution, currency string) string {

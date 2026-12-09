@@ -1,0 +1,32 @@
+{
+  "version": "correlated-shock-v1",
+  "seed": 99,
+  "label": "synthetic",
+  "firm": "ACME",
+  "desk": "EQ",
+  "currency": "INR",
+  "session_close": "2026-12-09T15:30:00Z",
+  "instruments": [
+    { "id": "NIFTY-FUT", "underlying": "NIFTY", "tick_value_minor": 1000, "currency": "INR" },
+    { "id": "BANKNIFTY-FUT", "underlying": "BANKNIFTY", "tick_value_minor": 1000, "currency": "INR" }
+  ],
+  "marks": [
+    { "instrument": "NIFTY-FUT", "mark_ticks": 100 },
+    { "instrument": "BANKNIFTY-FUT", "mark_ticks": 200 }
+  ],
+  "shocks": [
+    {
+      "name": "broad selloff",
+      "moves": [
+        { "instrument": "NIFTY-FUT", "change_ticks": -5 },
+        { "instrument": "BANKNIFTY-FUT", "change_ticks": -5 }
+      ]
+    }
+  ],
+  "fills": [
+    { "source_event_id": "E1", "execution_id": "A1", "order_id": "O-A1", "trader": "T-A", "strategy": "carry", "instrument": "NIFTY-FUT", "side": "BUY", "qty": 2, "price_ticks": 100, "fee_minor": 0, "ts": "2026-12-09T10:00:00Z" },
+    { "source_event_id": "E2", "execution_id": "B1", "order_id": "O-B1", "trader": "T-B", "strategy": "revert", "instrument": "BANKNIFTY-FUT", "side": "BUY", "qty": 3, "price_ticks": 200, "fee_minor": 0, "ts": "2026-12-09T10:01:00Z" },
+    { "source_event_id": "E3", "execution_id": "C1", "order_id": "O-C1", "trader": "T-C", "strategy": "hedge", "instrument": "NIFTY-FUT", "side": "BUY", "qty": 1, "price_ticks": 100, "fee_minor": 0, "ts": "2026-12-09T10:02:00Z" },
+    { "source_event_id": "E4", "execution_id": "C2", "order_id": "O-C2", "trader": "T-C", "strategy": "hedge", "instrument": "BANKNIFTY-FUT", "side": "SELL", "qty": 1, "price_ticks": 200, "fee_minor": 0, "ts": "2026-12-09T10:03:00Z" }
+  ]
+}

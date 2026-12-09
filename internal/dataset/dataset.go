@@ -42,6 +42,7 @@ type Dataset struct {
 	Opening        []Opening    `json:"opening,omitempty"`
 	Marks          []Mark       `json:"marks,omitempty"`
 	Capital        []Capital    `json:"capital,omitempty"`
+	Shocks         []Shock      `json:"shocks,omitempty"`
 	Fills          []Fill       `json:"fills"`
 	SessionCloseTs string       `json:"session_close,omitempty"`
 
@@ -90,6 +91,18 @@ type MarkPoint struct {
 	Instrument string
 	Ticks      int64
 	Time       time.Time
+}
+
+// Shock is a specified price move applied to closing positions.
+type Shock struct {
+	Name  string      `json:"name,omitempty"`
+	Moves []ShockMove `json:"moves"`
+}
+
+// ShockMove is one instrument's specified tick move.
+type ShockMove struct {
+	Instrument  string `json:"instrument"`
+	ChangeTicks int64  `json:"change_ticks"`
 }
 
 // Capital is the capital allocated to a trader for the session.
@@ -174,6 +187,30 @@ func (d *Dataset) prepare() error {
 		instruments[in.ID] = in
 	}
 	lastMarkTs := map[string]time.Time{}
+	shockNames := map[string]bool{}
+	for i := range d.Shocks {
+		sh := &d.Shocks[i]
+		if sh.Name == "" {
+			sh.Name = fmt.Sprintf("shock %d", i+1)
+		}
+		if shockNames[sh.Name] {
+			return fmt.Errorf("shocks[%d]: duplicate name %q", i, sh.Name)
+		}
+		shockNames[sh.Name] = true
+		if len(sh.Moves) == 0 {
+			return fmt.Errorf("shock %q: at least one move is required", sh.Name)
+		}
+		seen := map[string]bool{}
+		for j, m := range sh.Moves {
+			if _, ok := instruments[m.Instrument]; !ok {
+				return fmt.Errorf("shock %q move %d: unknown instrument %q", sh.Name, j, m.Instrument)
+			}
+			if seen[m.Instrument] {
+				return fmt.Errorf("shock %q: duplicate move for %q", sh.Name, m.Instrument)
+			}
+			seen[m.Instrument] = true
+		}
+	}
 	for i := range d.Marks {
 		m := &d.Marks[i]
 		if _, ok := instruments[m.Instrument]; !ok {

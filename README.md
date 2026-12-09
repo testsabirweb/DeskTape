@@ -48,6 +48,19 @@ and can be ruled out. The interval view also shows the market move
 and the fills and fees inside the interval. This is a synthetic case: the
 report is labelled `synthetic` and seeded.
 
+A correlated-instrument shock fixture applies a specified move to closing
+positions across two underlyings:
+
+```sh
+./desk close -file testdata/fixtures/correlated_shock/dataset.json
+```
+
+Two independent strategies (carry on NIFTY, revert on BANKNIFTY) lose
+−₹100 and −₹150 under a −5 tick broad selloff, while a hedged trader at
+zero net exposure shows ₹0. The report prints the shock assumptions (move
+per instrument, mark it is relative to) and the change by trader and
+underlying. It is hypothetical and labelled synthetic.
+
 JSON output for tooling:
 
 ```sh
