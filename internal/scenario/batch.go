@@ -46,7 +46,15 @@ func Prepare(parts []market.Partition, req Request, delaysMs []int64, mults []Mu
 		at := req.Arrival.Add(time.Duration(delay) * time.Millisecond)
 		state, ok := part.AsOf(at)
 		for _, m := range mults {
-			meta := Meta{DelayMs: delay, Num: m.Num, Den: m.Den, RequestedQty: scaleQty(req.Qty, m)}
+			meta := Meta{DelayMs: delay, Num: m.Num, Den: m.Den}
+			requested, scaled := scaleQty(req.Qty, m)
+			if !scaled {
+				meta.Excluded = "quantity multiplier overflows int64"
+				b.Scenarios = append(b.Scenarios, gpusim.Scenario{})
+				b.Meta = append(b.Meta, meta)
+				continue
+			}
+			meta.RequestedQty = requested
 			sc := gpusim.Scenario{Buy: req.Buy, Qty: meta.RequestedQty}
 			if ok {
 				if len(state.Bids) > 0 && len(state.Asks) > 0 {

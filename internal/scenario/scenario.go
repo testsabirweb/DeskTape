@@ -6,6 +6,7 @@ package scenario
 
 import (
 	"fmt"
+	"math"
 	"time"
 
 	"github.com/testsabirweb/DeskTape/internal/market"
@@ -64,7 +65,13 @@ func Run(parts []market.Partition, req Request, delaysMs []int64, mults []Multip
 		state, ok := part.AsOf(at)
 		for _, m := range mults {
 			r := Result{DelayMs: delay, SizeNum: m.Num, SizeDen: m.Den}
-			r.RequestedQty = scaleQty(req.Qty, m)
+			requested, scaled := scaleQty(req.Qty, m)
+			if !scaled {
+				r.Excluded = "quantity multiplier overflows int64"
+				out = append(out, r)
+				continue
+			}
+			r.RequestedQty = requested
 			if !ok {
 				r.Excluded = "no reliable book at simulated arrival"
 				out = append(out, r)
@@ -144,17 +151,23 @@ func Summarize(results []Result) []Summary {
 
 // scaleQty applies Num/Den with half-away-from-zero rounding and a floor of
 // one contract so a fractional order never vanishes.
-func scaleQty(qty int64, m Multiplier) int64 {
+func scaleQty(qty int64, m Multiplier) (int64, bool) {
 	if m.Den <= 0 || m.Num < 0 {
-		return qty
+		return qty, true
+	}
+	if qty > 0 && m.Num > math.MaxInt64/qty {
+		return 0, false
 	}
 	num, den := qty*m.Num, m.Den
-	q := num / den
-	if (num%den)*2 >= den {
+	q, r := num/den, num%den
+	if r >= den-r { // round half away from zero without overflowing r*2
 		q++
 	}
 	if q < 1 {
 		q = 1
 	}
-	return q
+	if q < 0 {
+		return 0, false
+	}
+	return q, true
 }

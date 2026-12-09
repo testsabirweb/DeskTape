@@ -1,6 +1,7 @@
 package scenario
 
 import (
+	"math"
 	"testing"
 	"time"
 
@@ -167,5 +168,16 @@ func TestSequentialSharedBook(t *testing.T) {
 	}
 	if out[0][1].FilledQty != 4 || out[0][1].FillValueTicks != 4*102 {
 		t.Fatalf("second = %+v", out[0][1])
+	}
+}
+
+func TestQuantityScalingOverflowIsExcluded(t *testing.T) {
+	req := Request{Key: key, Buy: true, Qty: math.MaxInt64/2 + 1, Arrival: base.Add(time.Minute)}
+	res, err := Run(book(t), req, []int64{0}, []Multiplier{{2, 1}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res[0].Excluded == "" || res[0].RequestedQty != 0 {
+		t.Fatalf("overflow must exclude the scenario: %+v", res[0])
 	}
 }

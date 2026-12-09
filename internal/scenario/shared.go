@@ -28,7 +28,12 @@ func RunSequential(parts []market.Partition, reqs []Request, delaysMs []int64, m
 			row := make([]Result, len(reqs))
 			states := map[market.Key]*market.BookState{}
 			for i, req := range reqs {
-				r := Result{DelayMs: delay, SizeNum: m.Num, SizeDen: m.Den, RequestedQty: scaleQty(req.Qty, m)}
+				requested, scaled := scaleQty(req.Qty, m)
+				if !scaled {
+					row[i] = Result{DelayMs: delay, SizeNum: m.Num, SizeDen: m.Den, Excluded: "quantity multiplier overflows int64"}
+					continue
+				}
+				r := Result{DelayMs: delay, SizeNum: m.Num, SizeDen: m.Den, RequestedQty: requested}
 				st := states[req.Key]
 				if st == nil {
 					part := findPartition(parts, req.Key)
