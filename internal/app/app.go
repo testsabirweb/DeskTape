@@ -23,7 +23,7 @@ const usage = `desk — reference trading desk analytics
 
 Usage:
   desk close -file <dataset.json> [-json]
-  desk book  -file <book.json> [-workers N] [-json] [-checkpoint <dir>]
+  desk book  -file <book.json> [-workers N] [-json] [-checkpoint <dir>] [-stream]
              [-at <RFC3339> -venue <v> -instrument <i> -session <s>]
 
 Commands:
@@ -36,6 +36,7 @@ Flags:
   -json        Emit JSON instead of text.
   -workers     Goroutines for independent book partitions (book only).
   -checkpoint  Write or verify a replay checkpoint directory (book only).
+  -stream      Decode and replay with bounded queues (book only).
   -at          As-of timestamp, RFC3339 (book only).
   -venue       Venue of the as-of book (book only).
   -instrument  Instrument of the as-of book (book only).
@@ -73,6 +74,7 @@ func runBook(args []string, stdout, stderr io.Writer) int {
 	instrument := fs.String("instrument", "", "as-of instrument")
 	session := fs.String("session", "", "as-of session")
 	checkpoint := fs.String("checkpoint", "", "checkpoint directory")
+	stream := fs.Bool("stream", false, "bounded-queue streaming replay")
 	fs.Usage = func() { fmt.Fprint(stderr, usage) }
 	if err := fs.Parse(args); err != nil {
 		return 2
@@ -82,15 +84,35 @@ func runBook(args []string, stdout, stderr io.Writer) int {
 		return 2
 	}
 
-	ds, err := market.Load(*file)
-	if err != nil {
-		fmt.Fprintf(stderr, "desk book: %v\n", err)
-		return 1
-	}
-	parts, err := market.Replay(ds.Events, *workers)
-	if err != nil {
-		fmt.Fprintf(stderr, "desk book: %v\n", err)
-		return 1
+	var ds *market.Dataset
+	var parts []market.Partition
+	streamMsg := ""
+	if *stream {
+		f, err := os.Open(*file)
+		if err != nil {
+			fmt.Fprintf(stderr, "desk book: %v\n", err)
+			return 1
+		}
+		var stats market.StreamStats
+		ds, parts, stats, err = market.Stream(f, *workers, 4096)
+		f.Close()
+		if err != nil {
+			fmt.Fprintf(stderr, "desk book: %v\n", err)
+			return 1
+		}
+		streamMsg = fmt.Sprintf("Streamed %d events with bounded queues, peak heap %d MiB", stats.Events, stats.PeakAllocBytes>>20)
+	} else {
+		var err error
+		ds, err = market.Load(*file)
+		if err != nil {
+			fmt.Fprintf(stderr, "desk book: %v\n", err)
+			return 1
+		}
+		parts, err = market.Replay(ds.Events, *workers)
+		if err != nil {
+			fmt.Fprintf(stderr, "desk book: %v\n", err)
+			return 1
+		}
 	}
 
 	var query *bookQuery
@@ -124,9 +146,9 @@ func runBook(args []string, stdout, stderr io.Writer) int {
 	}
 
 	if *asJSON {
-		return writeBookJSON(stdout, stderr, ds, parts, query, checkpointMsg)
+		return writeBookJSON(stdout, stderr, ds, parts, query, checkpointMsg, streamMsg, *workers)
 	}
-	return writeBookText(stdout, stderr, ds, parts, query, checkpointMsg)
+	return writeBookText(stdout, stderr, ds, parts, query, checkpointMsg, streamMsg)
 }
 
 // checkpointStatus verifies an existing checkpoint against a fresh replay,
@@ -164,6 +186,7 @@ type bookFile struct {
 	Partitions []market.Partition `json:"partitions"`
 	AsOf       *bookQueryJSON     `json:"as_of,omitempty"`
 	Checkpoint string             `json:"checkpoint,omitempty"`
+	Stream     string             `json:"stream,omitempty"`
 }
 
 type bookQueryJSON struct {
@@ -173,8 +196,8 @@ type bookQueryJSON struct {
 	State *market.BookState `json:"state,omitempty"`
 }
 
-func writeBookJSON(stdout, stderr io.Writer, ds *market.Dataset, parts []market.Partition, q *bookQuery, checkpointMsg string) int {
-	out := bookFile{Version: ds.Version, Label: ds.Label, Seed: ds.Seed, Workers: len(parts), Partitions: parts, Checkpoint: checkpointMsg}
+func writeBookJSON(stdout, stderr io.Writer, ds *market.Dataset, parts []market.Partition, q *bookQuery, checkpointMsg, streamMsg string, workers int) int {
+	out := bookFile{Version: ds.Version, Label: ds.Label, Seed: ds.Seed, Workers: workers, Partitions: parts, Checkpoint: checkpointMsg, Stream: streamMsg}
 	if q != nil {
 		qj := &bookQueryJSON{Key: q.Key, At: q.At.Format(time.RFC3339), Found: q.Found}
 		if q.Found {
@@ -192,7 +215,7 @@ func writeBookJSON(stdout, stderr io.Writer, ds *market.Dataset, parts []market.
 	return 0
 }
 
-func writeBookText(stdout, stderr io.Writer, ds *market.Dataset, parts []market.Partition, q *bookQuery, checkpointMsg string) int {
+func writeBookText(stdout, stderr io.Writer, ds *market.Dataset, parts []market.Partition, q *bookQuery, checkpointMsg, streamMsg string) int {
 	fmt.Fprintf(stdout, "Book replay — %s · %s", ds.Label, ds.Version)
 	if ds.Seed != nil {
 		fmt.Fprintf(stdout, " (seed %d)", *ds.Seed)
@@ -215,6 +238,9 @@ func writeBookText(stdout, stderr io.Writer, ds *market.Dataset, parts []market.
 		return 1
 	}
 
+	if streamMsg != "" {
+		fmt.Fprintf(stdout, "\n%s\n", streamMsg)
+	}
 	if checkpointMsg != "" {
 		fmt.Fprintf(stdout, "\n%s\n", checkpointMsg)
 	}

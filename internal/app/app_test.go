@@ -193,3 +193,13 @@ func TestBookCheckpoint(t *testing.T) {
 		t.Fatalf("missing verify notice:\n%s", out)
 	}
 }
+
+func TestBookStream(t *testing.T) {
+	out, stderr, code := run(t, "book", "-file", bookFixture, "-stream", "-workers", "2")
+	if code != 0 {
+		t.Fatalf("exit %d: %s", code, stderr)
+	}
+	if !strings.Contains(out, "Streamed 19 events") || !strings.Contains(out, "97×8") {
+		t.Fatalf("stream output:\n%s", out)
+	}
+}

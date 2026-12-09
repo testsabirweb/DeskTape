@@ -95,6 +95,9 @@ The fixture seeds a gap between sequences 5 and 7 that the 10:15 snapshot
 heals. Running with one worker and with four produces identical checksums,
 which the tests assert. `-checkpoint` writes a manifest atomically on the
 first run and verifies version, offset, sequence and checksums on a retry.
+`-stream` decodes rows incrementally and feeds bounded per-partition queues
+instead of materialising the file; it reports the peak heap and produces
+the same checksums as the in-memory path.
 
 ## Replay benchmark
 
@@ -109,9 +112,9 @@ linux/amd64):
 | 4 | 988,103 | 40,489,799 |
 | 8 | 978,067 | 40,905,292 |
 
-Scaling flattens at four workers on this machine. The current replay keeps
-a top-of-book checkpoint per message (~90 MB for this run), so the
-streaming/bounded-queue path is the next step before large files.
+Scaling flattens at four workers on this machine. The in-memory replay
+keeps a top-of-book checkpoint per message (~90 MB for this run); the
+`-stream` path bounds memory by queue depth instead of input size.
 
 ## Execution sensitivity (CPU core)
 
@@ -158,7 +161,6 @@ later quotes.
 
 ## Not yet done
 
-- Step 2 remainder: streaming batches with bounded queues and peak-memory
-  measurement, carrying positions across session boundaries.
+- Step 2 remainder: carrying positions across session boundaries.
 - Steps 3–5: full incident investigation against book data, CPU/CUDA
   execution scenarios, AI analyst with evidence tools, benchmarks.
