@@ -199,8 +199,18 @@ evidence tools. Verified answers on the committed fixtures:
   the 10:00→10:12 interval and ₹302.00 drawdown. The tool also returns an
   interval participant list (held at peak or traded inside it), so a
   strategy like meanrev that entered after the peak is no longer missed.
+- "What changes at 100 ms?" → calls `run_execution_scenario`, reports 5
+  contracts filled at 101.2 ticks for both 0 and 100 ms on the seeded book,
+  with coverage 10000 bps — no change at this resolution.
+- "Why is this interval inconclusive?" → on the `incomplete_marks` fixture
+  it states the open position has no close mark, flags the missing
+  allocated capital, and says a drawdown cannot be computed. Missing
+  evidence produces an explicit uncertainty statement.
 - Tool errors (missing file) become an explicit "evidence is missing"
   answer rather than an invented number.
+
+Not yet covered: firm/desk access control and the unauthorized cross-desk
+query test; there is no auth layer on the tools yet.
 
 ## Architecture notes
 

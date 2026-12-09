@@ -1,0 +1,12 @@
+{
+  "version": "incomplete-marks-v1",
+  "seed": 11,
+  "label": "synthetic",
+  "currency": "INR",
+  "instruments": [
+    { "id": "NIFTY-FUT", "underlying": "NIFTY", "tick_value_minor": 1000, "currency": "INR" }
+  ],
+  "fills": [
+    { "source_event_id": "E1", "execution_id": "I1", "order_id": "O1", "trader": "T-LATE", "strategy": "momentum", "instrument": "NIFTY-FUT", "side": "BUY", "qty": 1, "price_ticks": 100, "fee_minor": 100, "ts": "2026-12-09T15:20:00Z" }
+  ]
+}
