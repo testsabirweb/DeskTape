@@ -231,3 +231,15 @@ func TestScenarioSimulatedPnL(t *testing.T) {
 		t.Fatalf("missing simulated P&L:\n%s", out)
 	}
 }
+
+func TestTCACLI(t *testing.T) {
+	out, stderr, code := run(t, "tca",
+		"-dataset", "../../testdata/fixtures/tca/dataset.json",
+		"-book", "../../testdata/fixtures/tca/book.json")
+	if code != 0 {
+		t.Fatalf("exit %d: %s", code, stderr)
+	}
+	if !strings.Contains(out, "total slippage +5 half-ticks") || !strings.Contains(out, "X1") {
+		t.Fatalf("tca output:\n%s", out)
+	}
+}

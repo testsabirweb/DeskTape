@@ -37,6 +37,8 @@ type Dataset struct {
 	Label          string       `json:"label"`
 	Firm           string       `json:"firm,omitempty"`
 	Desk           string       `json:"desk,omitempty"`
+	Venue          string       `json:"venue,omitempty"`
+	ExecSession    string       `json:"exec_session,omitempty"`
 	Currency       string       `json:"currency"`
 	Instruments    []Instrument `json:"instruments"`
 	Opening        []Opening    `json:"opening,omitempty"`

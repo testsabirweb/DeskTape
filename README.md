@@ -61,6 +61,19 @@ zero net exposure shows ₹0. The report prints the shock assumptions (move
 per instrument, mark it is relative to) and the change by trader and
 underlying. It is hypothetical and labelled synthetic.
 
+Execution quality compares each fill with the valid midquote at the fill
+timestamp and keeps slippage separate from the P&L bridge:
+
+```sh
+./desk tca -dataset testdata/fixtures/tca/dataset.json \
+  -book testdata/fixtures/tca/book.json
+```
+
+The fixture buys at 101 and sells at 100 against a 100/101 book: both pay
+half a tick (+5 half-ticks total for 3+2 contracts). The fill timestamp is
+used as an arrival proxy because the dataset carries executions, not
+orders; fills without a reliable two-sided book are excluded, not guessed.
+
 JSON output for tooling:
 
 ```sh

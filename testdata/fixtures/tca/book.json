@@ -1,0 +1,9 @@
+{
+  "version": "book-tca-v1",
+  "seed": 5,
+  "label": "synthetic",
+  "events": [
+    { "venue": "NSE", "instrument": "NIFTY-FUT", "session": "2026-12-09", "seq": 1, "ts": "2026-12-09T10:00:00Z", "kind": "SNAPSHOT", "side": "BID", "price_ticks": 100, "size": 10 },
+    { "venue": "NSE", "instrument": "NIFTY-FUT", "session": "2026-12-09", "seq": 1, "ts": "2026-12-09T10:00:00Z", "kind": "SNAPSHOT", "side": "ASK", "price_ticks": 101, "size": 10 }
+  ]
+}

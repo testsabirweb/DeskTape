@@ -26,6 +26,7 @@ Usage:
   desk close -file <dataset.json> [-json]
   desk book  -file <book.json> [-workers N] [-json] [-checkpoint <dir>] [-stream]
              [-at <RFC3339> -venue <v> -instrument <i> -session <s>]
+  desk tca   -dataset <dataset.json> -book <book.json> [-json]
   desk scenario -book <book.json> -venue <v> -instrument <i> -session <s>
              -side BUY|SELL -qty N -at <RFC3339> [-delays 0,10,50,100]
              [-sizes 0.5,1,2] [-gpu] [-json]
@@ -37,6 +38,7 @@ Commands:
   scenario Replay one order decision across delays and size multipliers.
   tool    Run one typed read-only evidence tool and print its JSON.
   ask     Ask the local Qwen analyst a question using those tools.
+  tca     Compare fill prices with the midquote at the fill timestamp.
 
 Flags:
   -file        Path to the input JSON (required).
@@ -70,6 +72,8 @@ func Run(args []string, stdout, stderr io.Writer) int {
 		return runTool(args[1:], stdout, stderr)
 	case "ask":
 		return runAsk(args[1:], stdout, stderr)
+	case "tca":
+		return runTCA(args[1:], stdout, stderr)
 	default:
 		fmt.Fprintf(stderr, "desk: unknown command %q\n\n%s", args[0], usage)
 		return 2

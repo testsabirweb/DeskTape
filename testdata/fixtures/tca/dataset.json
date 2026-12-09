@@ -1,0 +1,17 @@
+{
+  "version": "tca-v1",
+  "seed": 5,
+  "label": "synthetic",
+  "firm": "ACME",
+  "desk": "EQ",
+  "venue": "NSE",
+  "exec_session": "2026-12-09",
+  "currency": "INR",
+  "instruments": [
+    { "id": "NIFTY-FUT", "underlying": "NIFTY", "tick_value_minor": 1000, "currency": "INR" }
+  ],
+  "fills": [
+    { "source_event_id": "E1", "execution_id": "X1", "order_id": "O1", "trader": "T-TCA", "strategy": "momentum", "instrument": "NIFTY-FUT", "side": "BUY", "qty": 3, "price_ticks": 101, "fee_minor": 0, "ts": "2026-12-09T10:00:01Z" },
+    { "source_event_id": "E2", "execution_id": "X2", "order_id": "O2", "trader": "T-TCA", "strategy": "momentum", "instrument": "NIFTY-FUT", "side": "SELL", "qty": 2, "price_ticks": 100, "fee_minor": 0, "ts": "2026-12-09T10:00:03Z" }
+  ]
+}
