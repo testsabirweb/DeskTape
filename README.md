@@ -183,6 +183,28 @@ internal/report     closing report (JSON + text), money formatting
 testdata/fixtures   hand-checkable inputs and golden reports
 ```
 
+## Architecture notes
+
+- **Partition boundaries.** Ledger positions are keyed by trader, strategy
+  and instrument; market books by venue, instrument and session. Books in
+  different partitions share no state, which is what makes the worker pool
+  and the GPU batching safe.
+- **Ordering guarantees.** Fills and marks are UTC and non-decreasing in
+  time; book messages apply in exchange sequence order, and rows that share
+  a sequence must also share kind and timestamp. The as-of lookup binary
+  searches the checkpoint history and returns nothing inside a gap.
+- **Failure recovery.** A sequence gap marks the book unusable until a
+  snapshot restores it. Checkpoints record input version, source offset,
+  last sequence and checksums, and are published by temp-file rename; a
+  retry must reproduce every checksum.
+- **GPU memory layout.** Scenarios are packed one per thread: level prices
+  and sizes live in contiguous arrays per side, with per-scenario offsets
+  and counts. Buffers are currently allocated per call; pooling them is the
+  next optimization.
+- **Units.** Prices are integer ticks; money is currency minor units;
+  returns are integer basis points. Nothing in the official path is
+  floating point except display-only average prices.
+
 ## Tests
 
 ```sh
