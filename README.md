@@ -149,8 +149,21 @@ CGO_ENABLED=1 go test -tags cuda ./internal/gpusim ./internal/scenario
 
 Verified on an RTX 3060 (12 GB, driver 580, CUDA 11.5): 1,000 packed
 scenarios match the CPU reference exactly, including partial fills, both
-sides, empty books and the arrival midquote benchmark. Device buffers are
-allocated per call; pool reuse is next.
+sides, empty books and the arrival midquote benchmark.
+
+Batch benchmark (3 levels per side, one CPU core vs GPU including packing
+and transfers, `go test -tags cuda -bench BenchmarkScenarioBatch`):
+
+| scenarios | CPU ns/op | GPU ns/op | GPU scenarios/s |
+|---|---|---|---|
+| 1,000 | 18,517 | 537,602 | 1.9M |
+| 10,000 | 244,471 | 5,499,481 | 1.8M |
+| 100,000 | 990,341 | 20,535,548 | 4.9M |
+
+The GPU does not win end to end at this workload: per-call allocation and
+host↔device transfers dominate a 3-level book. Buffer reuse, deeper books
+and batching many books per transfer are the next optimizations; the CPU
+path stays authoritative until then.
 
 ## Dataset format
 
