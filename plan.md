@@ -51,7 +51,7 @@ Persist source events before transforming them. Use UTC internally and the venue
 ### 3. Investigate incidents and shared exposure
 
 - [x] Build a marked desk-equity timeline. Let a manager select a peak-to-trough interval and rank the traders, strategies and instruments contributing to its change.
-- [ ] Show the positions each trader already held at the start, fills during the interval, market movement, fees, and changes in signed exposure by underlying. For linear futures, compute signed notional using contract quantity, price and multiplier. Display gross and net figures so offsetting trades remain visible.
+- [x] Show the positions each trader already held at the start, fills during the interval, market movement, fees, and changes in signed exposure by underlying. For linear futures, compute signed notional using contract quantity, price and multiplier. Display gross and net figures so offsetting trades remain visible.
 - [x] Compare fill prices with a documented benchmark such as the valid midquote at order arrival. Keep slippage analysis separate from the reconciled P&L bridge to avoid double-counting. Mark intervals with incomplete book coverage.
 - [x] Extend the seeded fixture across correlated instruments. Test whether apparently independent strategies lose together in historical or specified price shocks. Display the shock assumptions and exposures in effect at the time.
 
@@ -60,10 +60,10 @@ Persist source events before transforming them. Use UTC internally and the venue
 ### 4. Build the execution simulator on CPU, then CUDA
 
 - [x] Implement a CPU reference that holds order decisions fixed. For each order, test delays such as 0, 10, 50 and 100 ms and size multipliers such as 0.5×, 1× and 2×. Round to whole contracts using a documented rule. Select the valid book at simulated arrival and consume displayed opposing levels up to available size.
-- [ ] Return filled and unfilled quantity, fill value, average price, benchmark difference and excluded-order reason. Aggregate using matched quantities or explicitly value residual positions at a common horizon. Show coverage before comparing strategy rankings.
+- [x] Return filled and unfilled quantity, fill value, average price, benchmark difference and excluded-order reason. Aggregate using matched quantities or explicitly value residual positions at a common horizon. Show coverage before comparing strategy rankings.
 - [ ] Treat isolated order replays as execution-cost sensitivity estimates. For a scenario P&L ranking, run the simulated fills through a separate ledger, preserve opening inventory and apply the same closing marks and fees. If several desk orders consume the same liquidity, label the independent-order assumption or run a shared-book scenario sequentially within each instrument.
-- [ ] Implement the parallel CUDA kernel behind a small C ABI called from Go via cgo. Batch requests, pack book levels in contiguous arrays and reuse device buffers. Parallelize independent order/scenario combinations. Keep the CPU path available on machines without a GPU.
-- [ ] Compare CPU and GPU outputs on thin books, partial fills, equal timestamps, gaps and out-of-range requests. Require identical quantities and integer fill values for supported input ranges. Check arithmetic overflow bounds before scaling.
+- [x] Implement the parallel CUDA kernel behind a small C ABI called from Go via cgo. Batch requests, pack book levels in contiguous arrays and reuse device buffers. Parallelize independent order/scenario combinations. Keep the CPU path available on machines without a GPU.
+- [x] Compare CPU and GPU outputs on thin books, partial fills, equal timestamps, gaps and out-of-range requests. Require identical quantities and integer fill values for supported input ranges. Check arithmetic overflow bounds before scaling.
 
 **Finish when** the same scenario manifest yields matching CPU/GPU results and the UI identifies actual versus simulated P&L. Limit the initial simulator to one venue. Routing comparisons need synchronized feeds from each candidate venue.
 
